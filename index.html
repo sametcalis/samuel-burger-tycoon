@@ -422,9 +422,47 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
       if (done(s, 'cook_02')) addStaff(s, 'cook', true, 'grill2');
       for (let i = 0; i < lvl(s, 'garcon'); i++) addStaff(s, 'garcon', true);
       if (Array.isArray(save.staffRoles)) s.staff.filter(isServer).forEach((w, i) => { const r = save.staffRoles[i]; if (r === 'queue' || r === 'dine') w.role = r; });
+      if (Array.isArray(save.customers)) restoreCustomers(s, save);
       resolveCollisions(s);
     }
     return s;
+  }
+
+  // Kayıttaki müşterileri geri yükle (kapat-aç ile kuyruğu sıfırlama kaçışını önler)
+  const ptList = a => (Array.isArray(a) ? a.filter(p => p && isFinite(p.x) && isFinite(p.z)).slice(0, 12).map(p => ({ x: +p.x, z: +p.z })) : []);
+  function restoreCustomers(s, save) {
+    const cnt = o => ({ burger: Math.max(0, Math.min(9, o && o.burger | 0)), fries: Math.max(0, Math.min(9, o && o.fries | 0)) });
+    const taken = new Set(), queue = [];
+    for (const r of save.customers.slice(0, 200)) {
+      if (!r || (r.kind !== 'queue' && r.kind !== 'dine')) continue;
+      const c = {
+        id: s.nextId++, kind: r.kind, x: num(r.x, 0), z: num(r.z, 6.4), face: num(r.face, 0), path: ptList(r.path),
+        patience: Math.max(0.5, Math.min(CONFIG.patience, num(r.patience, CONFIG.patience))), reservedBy: null,
+        look: (r.look | 0) % 11, moving: false, mood: null, order: cnt(r.order), got: cnt(r.got)
+      };
+      if (!c.order.burger) c.order.burger = 1;
+      c.got.burger = Math.min(c.got.burger, c.order.burger); c.got.fries = Math.min(c.got.fries, c.order.fries);
+      if (r.kind === 'queue') {
+        Object.assign(c, { state: 'queue', slot: r.slot | 0, arrived: !!r.arrived, noTimeout: !!r.noTimeout });
+        queue.push(c);
+      } else {
+        const seat = r.seat | 0, st = SEATS[seat];
+        if (!st || !done(s, st.table) || taken.has(seat)) continue;
+        taken.add(seat);
+        Object.assign(c, { state: 'dine', seat, seated: !!r.seated, served: !!r.served, eatT: Math.max(0, num(r.eatT, 0)) });
+        if (c.seated) { c.x = st.x; c.z = st.z; c.path = []; c.face = st.face; }
+        s.customers.push(c);
+      }
+    }
+    queue.sort((a, b) => a.slot - b.slot);
+    const cap = Math.min(SLOTS.length, queueCap(s));
+    queue.slice(0, cap).forEach((c, i) => {
+      if (c.slot !== i) { c.slot = i; c.path = [slotPos(i)]; c.arrived = false; }
+      if (c.arrived && !c.path.length) { const p = slotPos(i); c.x = p.x; c.z = p.z; }
+      s.customers.push(c);
+    });
+    s.spawnT = Math.max(0, num(save.spawnT, 0)); s.dineT = Math.max(0, num(save.dineT, 0));
+    s.spawned = Math.max(s.spawned, save.spawned | 0); s.lost = save.lost | 0;
   }
 
   function serialize(s) {
@@ -441,7 +479,14 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
       completedUnlocks: completed, levels, partialPayments: partial,
       stationBuffers: { grill_01: Math.min(bufferCap(s), s.buffer + sb), fryer: Math.min(fryerCap(s), s.fries + sf) },
       playerInventory: { meatball: s.inv.burger, fries: s.inv.fries }, staffRoles: s.staff.filter(isServer).map(w => w.role),
-      playerPosition: { x: +s.player.x.toFixed(2), y: 0, z: +s.player.z.toFixed(2) }, totalSales: s.totalSales
+      playerPosition: { x: +s.player.x.toFixed(2), y: 0, z: +s.player.z.toFixed(2) }, totalSales: s.totalSales,
+      customers: s.customers.filter(c => c.state !== 'leaving').map(c => {
+        const o = { kind: c.kind, x: +c.x.toFixed(2), z: +c.z.toFixed(2), face: +c.face.toFixed(2), path: c.path.map(p => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2) })), patience: +c.patience.toFixed(2), look: c.look, order: c.order, got: c.got };
+        if (c.kind === 'queue') Object.assign(o, { slot: c.slot, arrived: c.arrived, noTimeout: !!c.noTimeout });
+        else Object.assign(o, { seat: c.seat, seated: !!c.seated, served: !!c.served, eatT: +c.eatT.toFixed(2) });
+        return o;
+      }),
+      spawnT: +s.spawnT.toFixed(2), dineT: +s.dineT.toFixed(2), spawned: s.spawned, lost: s.lost
     };
   }
 
@@ -1581,7 +1626,7 @@ let last = performance.now(), saveT = 0;
 const fmt = n => n.toLocaleString('tr-TR');
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (started && !paused) { G.step(S, dt, readInput()); handleEvents(); saveT += dt; if (saveT > 3 && S.dirty) { saveT = 0; writeSave(); } }
+  if (started && !paused) { G.step(S, dt, readInput()); handleEvents(); saveT += dt; if (saveT > 2 && (S.dirty || S.customers.length)) { saveT = 0; writeSave(); } }
   const t = now / 1000;
 
   // Oyuncu
