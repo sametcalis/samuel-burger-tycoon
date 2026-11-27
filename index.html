@@ -1,0 +1,1738 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#e2463b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Samuel Burger Tycoon">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e2463b'/%3E%3Cpath d='M12 30a20 14 0 0 1 40 0z' fill='%23e8a54e'/%3E%3Crect x='11' y='33' width='42' height='8' rx='4' fill='%236b3418'/%3E%3Crect x='12' y='43' width='40' height='8' rx='4' fill='%23e0a04f'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23e2463b'/%3E%3Cpath d='M12 30a20 14 0 0 1 40 0z' fill='%23e8a54e'/%3E%3Crect x='11' y='33' width='42' height='8' rx='4' fill='%236b3418'/%3E%3Crect x='12' y='43' width='40' height='8' rx='4' fill='%23e0a04f'/%3E%3C/svg%3E">
+<title>Samuel Burger Tycoon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sıcak, oyuncaklı bir mahalle köftecisi
+   IDEA: masaüstü bir maket restoran; oyuncu içinde yürür
+   PICTURE: tam ekran izometrik 3D dükkân
+   COLOUR and TYPE: terakota, krem, ızgara kömürü, köfte kahvesi; Baloo 2
+   LAYOUT: sahne tüm ekran, üstte cüzdan + görev, ortada başlangıç kartı */
+:root{color-scheme:light;--ink:#2d1f14;--card:#fffaf1;--accent:#e2463b;--gold:#f2b52e;--green:#3e9b4f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#f1d9ae;color:var(--ink);font:16px/1.4 'Baloo 2',system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.top{padding-top:env(safe-area-inset-top)}
+body.touch .kb{display:none}body:not(.touch) .tc{display:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+.top{position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+#wallet{width:max-content;display:flex;align-items:center;gap:8px;background:var(--card);border-radius:999px;padding:4px 16px 4px 6px;box-shadow:0 3px 0 rgba(60,30,10,.25);font-weight:800;font-size:26px;white-space:nowrap;transition:transform .12s}
+#wallet.bump{transform:scale(1.12)}
+.coin{width:32px;height:32px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe28a,#f2b52e 60%,#c98a12);border:2px solid #b07a10;display:grid;place-items:center;font-size:17px;color:#7a4d00}
+#hype{display:flex;align-items:center;gap:6px;margin:4px 0 0 8px;background:var(--card);border-radius:999px;padding:2px 10px;box-shadow:0 2px 0 rgba(60,30,10,.2);font-size:13px;font-weight:800;width:max-content;transition:transform .15s}
+#hype[hidden]{display:none}
+#hype.warn{outline:3px solid #e2463b;animation:hypeWarn 1s ease-in-out infinite}
+@keyframes hypeWarn{50%{outline-color:#e2463b00}}
+@media(prefers-reduced-motion:reduce){#hype.warn{animation:none}}#hype.pulse{transform:scale(1.1)}
+#hype b{display:block;width:84px;height:10px;border-radius:6px;background:#ead9bb;overflow:hidden}
+#hype i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f2b52e,#e2463b);transition:width .3s}
+#hype em{font-style:normal;color:#c0392b;min-width:34px}
+#testBadge{display:inline-block;margin:4px 0 0 8px;background:#2a6fdb;color:#fff;border-radius:999px;padding:1px 10px;font-size:13px;font-weight:800;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+#testBadge[hidden]{display:none}
+#stats{font-size:13px;font-weight:700;margin:4px 0 0 14px;color:#5a4030;text-shadow:0 1px 0 #fff8}
+#task{flex:0 1 420px;background:var(--card);border-radius:16px;padding:8px 16px 9px;box-shadow:0 3px 0 rgba(60,30,10,.25);text-align:center}
+#task small{display:block;font-size:12px;font-weight:700;color:#a0603a;letter-spacing:.02em}
+#taskText{font-weight:800;font-size:18px;line-height:1.15}
+#taskNeed{font-size:13px;font-weight:700;color:#8a5a3a}
+#taskNeed:empty{display:none}
+button{font:inherit;cursor:pointer}
+#zoomBtns{position:fixed;right:12px;bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+#zoomBtns .roundBtn{font:800 26px/1 'Baloo 2',system-ui,sans-serif;color:var(--ink);width:44px;height:44px}
+body:not(.playing) #zoomBtns{display:none}
+.hudBtns{display:flex;gap:8px;flex:none}
+.roundBtn{pointer-events:auto;width:46px;height:46px;border-radius:50%;border:0;background:var(--card);box-shadow:0 3px 0 rgba(60,30,10,.25);display:grid;place-items:center;flex:none;position:relative}
+.roundBtn[hidden]{display:none}
+.team{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 12px;align-items:center;text-align:left;margin:12px 0}
+.team b{font-size:18px}.team small{display:block;color:#8a6a50;font-weight:600;font-size:13px}
+.team .n{font-size:30px;font-weight:800;min-width:44px;text-align:center;border-radius:12px;padding:0 8px}
+.team .n.q{background:#fde3c6;color:#a35400}.team .n.d{background:#d6e3f5;color:#1f4f8f}
+.card .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card .row2 .btn{font-size:16px;margin-top:0;min-height:56px;line-height:1.1}
+#pauseBtn{pointer-events:auto;width:46px;height:46px;border-radius:50%;border:0;background:var(--card);box-shadow:0 3px 0 rgba(60,30,10,.25);display:grid;place-items:center;flex:none}
+#pauseBtn i{display:block;width:14px;height:16px;border-left:5px solid var(--ink);border-right:5px solid var(--ink)}
+button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;transform:translate(-50%,-100%);white-space:nowrap;font-weight:800}
+.count{background:#fffaf1;border-radius:10px;padding:0 8px;font-size:15px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.count.boss{background:#f2b52e;color:#2d1f14}
+.count.max{background:var(--accent);color:#fff}
+.bubble>div{display:flex;gap:2px;padding:4px 6px 5px;border-radius:12px;background:#fff;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.bubble svg{width:24px;height:24px;display:block}
+.bubble>i{display:block;height:5px;margin:3px 4px 0;border-radius:3px;background:linear-gradient(90deg,var(--c,#3e9b4f) calc(var(--p,1)*100%),#0002 0)}
+.oi{display:grid;place-items:center;position:relative}
+.oi.got svg{opacity:.3}.oi.got::after{content:"✓";position:absolute;font-size:17px;font-weight:800;color:#2f8a3f}
+.count.cash{background:#2f8a3f;color:#fff}
+.ring{width:34px;height:34px;border-radius:50%;background:conic-gradient(#f28c28 calc(var(--p,0)*360deg),#fff8 0);border:3px solid #fff}
+.float{font-size:24px;color:#2f8a3f;text-shadow:0 2px 0 #fff,0 0 6px #fff}
+.float.bad{color:#d33;font-size:18px}.float.fast{color:#e07b00;font-size:18px}
+#joy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:#0002;border:3px solid #fff8;pointer-events:none;display:none}
+#joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#fffd;box-shadow:0 2px 0 #0003}
+.ov{position:fixed;inset:0;display:grid;place-items:center;background:rgba(60,32,14,.45);padding:16px}
+.ov[hidden]{display:none}
+.card{width:min(420px,100%);background:var(--card);border-radius:22px;padding:24px 24px 20px;box-shadow:0 8px 0 rgba(60,30,10,.3);text-align:center}
+.card h1{font-size:44px;line-height:1.02;margin:0 0 4px;color:var(--accent);font-weight:800}
+.card h2{font-size:30px;margin:0 0 10px}
+.card p{margin:6px 0 14px;color:#5a4030}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;text-align:left;font-size:15px;margin:10px auto 16px;max-width:300px}
+.keys b{background:#f3e3c3;border-radius:6px;padding:0 8px;text-align:center}
+.btn{display:block;width:100%;min-height:50px;border:0;border-radius:14px;background:var(--accent);color:#fff;font-weight:800;font-size:22px;box-shadow:0 4px 0 #9e2a22;margin-top:10px}
+.btn.alt{background:#f3e3c3;color:var(--ink);box-shadow:0 4px 0 #cfb88f;font-size:18px}
+.btn:active{transform:translateY(3px);box-shadow:none}
+.note{font-size:12px;color:#8a6a50;margin-top:12px}
+@media(max-width:600px){.bubble>div{padding:2px 4px 3px}.bubble svg{width:16px;height:16px}.count{font-size:12px}.float{font-size:16px}.top{flex-wrap:wrap}#task{order:3;flex:1 1 100%}#wallet{font-size:21px}.coin{width:26px;height:26px;font-size:14px}#taskText{font-size:15px}.card h1{font-size:36px}#task{padding:6px 10px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="labels"></div>
+<div id="hud">
+  <div class="top">
+    <div><div id="wallet"><span class="coin">₺</span><span id="money">500</span></div><div id="stats"></div><div id="testBadge" hidden></div><div id="hype" hidden><span>Popülerlik</span><b><i></i></b><em>x1,0</em></div></div>
+    <div id="task"><small>GÖREV</small><div id="taskText">Dükkânı aç</div><div id="taskNeed"></div></div>
+    <div class="hudBtns"><button id="teamBtn" class="roundBtn" aria-label="Ekip" title="Ekip: kasa / masa görevleri" hidden><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="8" cy="8" r="3.2" fill="#2d1f14"/><circle cx="16.5" cy="9" r="2.7" fill="#7a5a40"/><path d="M2.5 19c0-3.6 2.5-6 5.5-6s5.5 2.4 5.5 6z" fill="#2d1f14"/><path d="M12.6 19c.2-3 1.9-5 3.9-5 2.6 0 4.5 2.2 4.5 5z" fill="#7a5a40"/></svg></button>
+    <button id="pauseBtn" aria-label="Duraklat"><i></i></button></div>
+  </div>
+</div>
+<div id="joy"><i></i></div>
+<div id="zoomBtns"><button class="roundBtn" id="zoomIn" aria-label="Yakınlaştır">+</button><button class="roundBtn" id="zoomOut" aria-label="Uzaklaştır">−</button></div>
+
+<div class="ov" id="startOv">
+  <div class="card">
+    <h1>Samuel Burger Tycoon</h1>
+    <p>500 ₺ ile boş bir dükkânın önündesin. Yürü, yatırım alanlarında dur, Samuel Burger'ı büyüt.</p>
+    <div class="keys">
+      <b class="kb">WASD / oklar</b><span class="kb">yürü</span>
+      <b class="tc">Dokun, sürükle</b><span class="tc">yürü (parmağını kaldırınca durur)</span>
+      <b class="kb">Tekerlek / + −</b><span class="kb">yakınlaştır, uzaklaştır</span>
+      <b class="tc">İki parmak</b><span class="tc">yakınlaştır, uzaklaştır</span>
+      <b>Alanda dur</b><span>satın al, pişir, servis et</span>
+      <b class="kb">Esc</b><span class="kb">duraklat</span>
+    </div>
+    <button class="btn" id="playBtn">Oyna</button>
+    <button class="btn alt" id="newBtn" hidden>Yeni oyun</button>
+    <div class="note">Sürüm 1.0 · İlerleme bu tarayıcıda kaydedilir</div>
+  </div>
+</div>
+<div class="ov" id="teamOv" hidden>
+  <div class="card">
+    <h2>Ekip</h2>
+    <p>Servis yapan çalışanları kasa ile masalar arasında kaydırabilirsin. Yeni alınanlar garson olarak masalara gider.</p>
+    <div class="team">
+      <div><b>Kasada</b><small>Servis elemanı: sıradaki müşteriye verir</small></div><span class="n q" id="teamQ">0</span>
+      <div><b>Masalarda</b><small>Garson: oturan müşteriye götürür</small></div><span class="n d" id="teamD">0</span>
+    </div>
+    <div class="row2"><button class="btn alt" id="toQueue">Birini kasaya al</button><button class="btn alt" id="toDine">Birini masalara al</button></div>
+    <p class="note" id="teamNote"></p>
+    <button class="btn" id="teamClose">Oyuna dön</button>
+  </div>
+</div>
+<div class="ov" id="pauseOv" hidden>
+  <div class="card">
+    <h2>Duraklatıldı</h2>
+    <button class="btn" id="resumeBtn">Oyuna dön</button>
+    <button class="btn alt" id="soundBtn">Ses: Açık</button>
+    <button class="btn alt" id="vibBtn">Titreşim: Açık</button>
+    <button class="btn alt" id="resetBtn">Yeni oyun</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script>
+// Köfte Tycoon – oyun mantığı (görselden bağımsız; Node testleri, oyun ve admin sayfası bunu kullanır)
+(function (root) {
+  'use strict';
+
+  const CONFIG = {
+    startMoney: 500, saleIncome: 25, dineIncome: 35, friesIncome: 15,
+    cookTime: 2, fryTime: 3, fryerCap: 4, fryerCapStep: 3, friesChance: 0.4,
+    carryCap: 3, maxCarry: 6, staffCarry: 2, serveTime: 0.5, patience: 60,
+    playerSpeed: 4, stopSpeed: 0.2, stopDelay: 0.25, payRate: 250, payMaxSeconds: 3,
+    staffSpeed: 3, customerSpeed: 2.2, pickupInterval: 0.15, playerRadius: 0.35,
+    bufferCap: [5, 10], queueCap: [6, 11], spawnInterval: [4, 3],
+    eatTime: 5, dineSpawnInterval: 5, collectInterval: 0.05,
+    // Popülerlik: sabrın yarısı dolmadan verilen sipariş müşteri akışını hızlandırır
+    hypeFast: 0.08, hypeSlow: 0.05, hypeLost: 0.2, hypeDecay: 0.004, hypeMaxBoost: 1,
+    // Popülerlik sıfıra düşünce çıkan görev, popülerlik bu seviyeye çıkınca biter
+    hypeTaskClear: 0.25,
+    // Seviyeli yükseltmeler
+    levelCostMult: 1.6, cookSpeedStep: 0.2, staffSpeedStep: 0.15, fryerSpeedStep: 0.2,
+    // Patron (oyuncu) PİŞİR alanında durunca o ızgara bu kat hızlı pişirir
+    bossCookBoost: 2,
+    // Görev önerisi: fiyatın ağırlığı (büyüdükçe fiyat daha az etkiler)
+    taskCostScale: 4000
+  };
+
+  // Yatırımlar. levels: kaç kez alınabilir (Infinity = sınırsız). costMode 'linear': fiyat = cost × (alınan + 1)
+  // Aynı yerde duran alanlar sırayla görünür (ör. Aşçı alınınca yerine Pişirme hızı gelir).
+  const BASE_UNLOCKS = [
+    { id: 'shop_01', name: 'Dükkânı aç', cost: 200, pre: [], x: 0, z: 7.0, hw: 1.1, hd: 0.8 },
+    { id: 'grill_01', name: 'Köfte tezgâhı', cost: 250, pre: ['shop_01'], x: 0, z: -1.0, hw: 0.8, hd: 0.8 },
+    { id: 'waiter_01', name: 'Servis elemanı', cost: 350, pre: ['grill_01'], x: -4.8, z: 2.2, hw: 0.8, hd: 0.7 },
+    { id: 'cook_01', name: 'Aşçı', cost: 550, pre: ['waiter_01'], x: -4.8, z: -1.7, hw: 0.8, hd: 0.7 },
+    { id: 'grill_buffer_02', name: 'Tezgâh kapasitesi', cost: 300, pre: ['grill_01'], x: -4.8, z: 0.4, hw: 0.8, hd: 0.7 },
+    { id: 'queue_02', name: 'Bekleme alanı', cost: 400, pre: ['grill_01'], x: -4.8, z: 4.0, hw: 0.8, hd: 0.7 },
+    { id: 'garcon', name: 'Garson', cost: 500, levels: Infinity, costMode: 'linear', pre: ['table_01'], x: 1.6, z: 1.8, hw: 0.8, hd: 0.8 },
+    { id: 'grill_02', name: 'İkinci ızgara', cost: 700, pre: ['cook_01'], x: -1.0, z: -3.2, hw: 1.0, hd: 0.6 },
+    { id: 'cook_02', name: 'İkinci aşçı', cost: 650, pre: ['grill_02'], x: 0.4, z: -0.6, hw: 0.8, hd: 0.8 },
+    { id: 'fryer', name: 'Patates kızartma', cost: 800, pre: ['cook_01'], x: -4.2, z: -3.25, hw: 0.8, hd: 0.55 },
+    { id: 'expansion_01', name: 'Restoranı genişlet', cost: 1500, pre: ['cook_01', 'grill_buffer_02'], x: -4.8, z: 0.4, hw: 0.8, hd: 0.7 },
+    { id: 'cook_speed', name: 'Pişirme hızı', cost: 400, levels: 5, pre: ['cook_01'], x: -4.8, z: -1.7, hw: 0.8, hd: 0.7 },
+    { id: 'staff_speed', name: 'Çalışan hızı', cost: 350, levels: 4, pre: ['waiter_01'], x: -4.8, z: 2.2, hw: 0.8, hd: 0.7 },
+    { id: 'fryer_speed', name: 'Fritöz hızı', cost: 400, levels: 4, pre: ['fryer'], x: -2.75, z: -2.6, hw: 0.6, hd: 0.4 },
+    { id: 'fryer_cap', name: 'Fritöz kapasitesi', cost: 450, levels: 3, pre: ['fryer'], x: -2.75, z: -3.45, hw: 0.6, hd: 0.4 },
+    { id: 'carry', name: 'Taşıma kapasitesi', cost: 300, levels: 3, pre: ['queue_02'], x: -4.8, z: 4.0, hw: 0.8, hd: 0.7 }
+  ];
+  for (const u of BASE_UNLOCKS) { u.defaultPre = u.pre.slice(); u.customPre = null; }
+  const UNLOCKS = BASE_UNLOCKS.slice();
+  const UNLOCK_BY_ID = {};
+  const TABLES = [], SEATS = [];
+  const TABLE_SIZE = { w: 1.0, d: 0.8 };
+  // Varsayılan masalar: 3'ü ana salonda, 4'ü genişleme salonunda (x < -6)
+  const DEFAULT_TABLES = [
+    { x: -1.9, z: -1.4, cost: 300, reveal: 150 }, { x: -1.9, z: 1.1, cost: 450, reveal: 300 }, { x: -1.9, z: 3.5, cost: 600, reveal: 450 },
+    { x: -9.0, z: -2.6, cost: 500, reveal: 600 }, { x: -12.0, z: -2.6, cost: 550, reveal: 700 },
+    { x: -9.0, z: 2.6, cost: 600, reveal: 800 }, { x: -12.0, z: 2.6, cost: 650, reveal: 900 }
+  ];
+  const EXP_ROOM = { x0: -14, x1: -6, z0: -5, z1: 5 };
+  const isExp = p => p.x < EXP_ROOM.x1;
+
+  const PILE = { x: 3.35, z: 1.0, r: 0.6 }; // kasanın yanındaki para yığını
+  const PADS = {
+    cook: { x: 2.0, z: -3.1, r: 0.75 },
+    cook2: { x: -1.0, z: -3.1, r: 0.75 },
+    pickup: { x: 4.6, z: -3.1, r: 0.75 },
+    serve: { x: 3.35, z: -0.9, r: 0.75 },
+    fryer: { x: -4.2, z: -3.15, r: 0.7 }
+  };
+  const STATIONS = { // w: uzun kenar, d: derinlik, rot: derece
+    grill: { x: 2.0, z: -4.35, w: 2.4, d: 1.0, rot: 0 },
+    grill2: { x: -1.0, z: -4.35, w: 2.4, d: 1.0, rot: 0 },
+    shelf: { x: 4.6, z: -4.35, w: 1.4, d: 1.0, rot: 0 },
+    counter: { x: 4.3, z: -0.9, w: 2.4, d: 0.8, rot: 90 },
+    fryer: { x: -4.2, z: -4.35, w: 1.4, d: 1.0, rot: 0 }
+  };
+  const GRILLS = [
+    { key: 'grill', unlock: 'grill_01', pad: 'cook', spot: 'cook', cookUnlock: 'cook_01' },
+    { key: 'grill2', unlock: 'grill_02', pad: 'cook2', spot: 'cook2', cookUnlock: 'cook_02' }
+  ];
+  const SLOTS = [[5.3, -0.9], [5.3, -0.05], [5.3, 0.8], [5.3, 1.65], [5.3, 2.5], [5.3, 3.35], [5.3, 4.25], [4.4, 4.3], [3.5, 4.3], [2.6, 4.3], [1.7, 4.3]];
+  const SLOT_FACE = [];
+  const EXITS = [{ x: 4.95, z: 3.6 }, { x: 0.4, z: 3.6 }];
+  // Genişleme salonuna giden yol: koridor, koridor, duvardaki geçit, salon içi
+  const HALL = [{ x: -3.5, z: 4.0 }, { x: -3.5, z: 0.4 }, { x: -6.0, z: 0.4 }, { x: -7.2, z: 0.4 }];
+  const STAFF_SPOTS = {
+    garconIdle: { x: 0.3, z: -1.6 }, cook: { x: 2.0, z: -3.45 }, cook2: { x: -1.0, z: -3.45 },
+    waiterIdle: { x: 2.9, z: -2.0 }, waiterServe: { x: 3.4, z: -1.5 }, waiterPickup: { x: 4.75, z: -3.25 }, friesPickup: { x: -4.2, z: -3.3 }
+  };
+  const START_POS = { x: 0, z: 9.6 };
+  const DOOR_HALF = 1.3; // salon geçidinin yarı genişliği
+
+  const WALLS = [ // ana salon (sol duvar hariç; o genişlemeye göre değişir)
+    { x0: -6.15, x1: 6.15, z0: -5.15, z1: -4.85 },
+    { x0: 5.85, x1: 6.15, z0: -5.15, z1: 5.15 },
+    { x0: -6.15, x1: -1.0, z0: 4.85, z1: 5.15 },
+    { x0: 1.0, x1: 6.15, z0: 4.85, z1: 5.15 }
+  ];
+  const DOOR = { x0: -1.0, x1: 1.0, z0: 4.85, z1: 5.15 };
+  const BOUNDS = { x0: -14.5, x1: 10, z0: -4.7, z1: 11 };
+
+  function leftWalls(expanded) {
+    if (!expanded) return [{ x0: -6.15, x1: -5.85, z0: -5.15, z1: 5.15 }];
+    const dz = HALL[2].z;
+    return [
+      { x0: -6.15, x1: -5.85, z0: -5.15, z1: dz - DOOR_HALF }, { x0: -6.15, x1: -5.85, z0: dz + DOOR_HALF, z1: 5.15 },
+      { x0: -14.15, x1: -5.85, z0: -5.15, z1: -4.85 }, { x0: -14.15, x1: -13.85, z0: -5.15, z1: 5.15 }, { x0: -14.15, x1: -5.85, z0: 4.85, z1: 5.15 }
+    ];
+  }
+  const allWalls = expanded => WALLS.concat(leftWalls(expanded));
+
+  function boxOf(st) {
+    const sw = (st.rot || 0) % 180 === 90, w = sw ? st.d : st.w, d = sw ? st.w : st.d;
+    return { x0: st.x - w / 2, x1: st.x + w / 2, z0: st.z - d / 2, z1: st.z + d / 2 };
+  }
+
+  // ---- Masalar (admin sayfasından eklenip çıkarılabilir) ----
+  function setTables(list) {
+    for (let i = UNLOCKS.length - 1; i >= 0; i--) if (UNLOCKS[i].table) UNLOCKS.splice(i, 1);
+    TABLES.length = 0;
+    list.slice(0, 40).forEach((t, i) => {
+      const u = { id: 'table_' + String(i + 1).padStart(2, '0'), name: 'Masa ' + (i + 1), table: true, hw: 1.0, hd: 0.7, pre: [], customPre: null,
+        x: num(+t.x, -1.9), z: num(+t.z, 0), cost: Math.max(1, Math.round(num(+t.cost, 300))), reveal: Math.max(0, Math.round(num(+t.reveal, 0))) };
+      UNLOCKS.push(u); TABLES.push(u);
+    });
+    rebuildIndex();
+  }
+  function rebuildIndex() { for (const k in UNLOCK_BY_ID) delete UNLOCK_BY_ID[k]; for (const u of UNLOCKS) UNLOCK_BY_ID[u.id] = u; }
+
+  function recomputeDerived() {
+    SLOT_FACE.length = 0;
+    SLOTS.forEach((p, i) => SLOT_FACE.push(i === 0
+      ? Math.atan2(PADS.serve.x - p[0], PADS.serve.z - p[1])
+      : Math.atan2(SLOTS[i - 1][0] - p[0], SLOTS[i - 1][1] - p[1])));
+    // Ön koşullar: admin'in akış ayarı (customPre) yoksa otomatik kural
+    TABLES.forEach((t, i) => { t.defaultPre = i === 0 ? ['grill_01'] : [TABLES[i - 1].id]; });
+    const g0 = UNLOCK_BY_ID.garcon; if (g0) g0.defaultPre = TABLES.length ? [TABLES[0].id] : ['grill_01'];
+    for (const u of UNLOCKS) {
+      let pre = (u.customPre || u.defaultPre || []).filter(id => id !== u.id && UNLOCK_BY_ID[id]);
+      if (u.id === 'shop_01') pre = [];
+      if (u.table && isExp(u) && !pre.includes('expansion_01')) pre.push('expansion_01'); // salon masası genişlemesiz açılamaz
+      u.pre = pre;
+    }
+    breakCycles();
+    SEATS.length = 0;
+    for (const t of TABLES) for (const side of [-1, 1]) SEATS.push({ table: t.id, x: t.x + side * 0.8, z: t.z, face: side < 0 ? Math.PI / 2 : -Math.PI / 2, side });
+  }
+  // Ön koşul döngüsü varsa döngüdeki özel ayarları geri alır (otomatik kurallar döngüsüzdür)
+  function findCycle() {
+    const state = {}, stack = [];
+    const visit = id => {
+      state[id] = 1; stack.push(id);
+      for (const p of UNLOCK_BY_ID[id].pre) {
+        if (state[p] === 1) return stack.slice(stack.indexOf(p));
+        if (!state[p]) { const c = visit(p); if (c) return c; }
+      }
+      state[id] = 2; stack.pop(); return null;
+    };
+    for (const u of UNLOCKS) if (!state[u.id]) { const c = visit(u.id); if (c) return c; }
+    return null;
+  }
+  function breakCycles() {
+    for (let guard = 0; guard < 50; guard++) {
+      const c = findCycle(); if (!c) return;
+      const u = c.map(id => UNLOCK_BY_ID[id]).find(u => u.customPre) || UNLOCK_BY_ID[c[0]];
+      u.customPre = null;
+      let pre = (u.defaultPre || []).filter(id => UNLOCK_BY_ID[id]);
+      if (u.table && isExp(u) && !pre.includes('expansion_01')) pre.push('expansion_01');
+      if (guard > 40) pre = [];
+      u.pre = pre;
+    }
+  }
+  // a, b'ye (dolaylı) bağlı mı?
+  function dependsOn(a, b, seen = new Set()) {
+    if (a === b) return true; if (seen.has(a)) return false; seen.add(a);
+    const u = UNLOCK_BY_ID[a]; return !!u && u.pre.some(p => dependsOn(p, b, seen));
+  }
+
+  // ---- Düzenlenebilir yerleşim (admin.html) ----
+  const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
+  function getLayout() {
+    const unlocks = {};
+    const pre = {};
+    for (const u of UNLOCKS) {
+      if (!u.table) unlocks[u.id] = { x: u.x, z: u.z, cost: u.cost, levels: isFinite(u.levels) ? u.levels : undefined, reveal: u.reveal || 0 };
+      if (u.customPre) pre[u.id] = u.customPre.slice();
+    }
+    return JSON.parse(JSON.stringify({
+      version: 2, slots: SLOTS, exits: EXITS, hall: HALL, stations: STATIONS, pads: PADS, pile: PILE, staff: STAFF_SPOTS,
+      tables: TABLES.map(t => ({ x: t.x, z: t.z, cost: t.cost, reveal: t.reveal })), unlocks, pre, config: CONFIG
+    }));
+  }
+  function applyLayout(L) {
+    if (!L || typeof L !== 'object') return;
+    if (Array.isArray(L.slots) && L.slots.length) { SLOTS.length = 0; for (const p of L.slots.slice(0, 20)) SLOTS.push([num(+p[0], 0), num(+p[1], 0)]); }
+    for (const [src, dst] of [[L.exits, EXITS], [L.hall, HALL]]) if (Array.isArray(src)) src.slice(0, dst.length).forEach((p, i) => { if (p) { dst[i].x = num(p.x, dst[i].x); dst[i].z = num(p.z, dst[i].z); } });
+    for (const [src, dst, keys] of [[L.stations, STATIONS, ['x', 'z', 'rot']], [L.pads, PADS, ['x', 'z']], [L.staff, STAFF_SPOTS, ['x', 'z']]])
+      if (src) for (const k in dst) if (src[k]) for (const f of keys) dst[k][f] = num(src[k][f], dst[k][f]);
+    if (L.pile) { PILE.x = num(L.pile.x, PILE.x); PILE.z = num(L.pile.z, PILE.z); }
+    if (Array.isArray(L.tables) && L.tables.length) setTables(L.tables);
+    if (L.unlocks) for (const u of UNLOCKS) {
+      const v = L.unlocks[u.id]; if (!v) continue;
+      u.x = num(v.x, u.x); u.z = num(v.z, u.z); u.cost = Math.max(1, Math.round(num(v.cost, u.cost)));
+      if (v.reveal != null) u.reveal = Math.max(0, Math.round(num(+v.reveal, u.reveal || 0))) || (u.table ? 0 : undefined);
+      if (isFinite(u.levels) && u.levels > 1) u.levels = Math.max(1, Math.min(20, Math.round(num(v.levels, u.levels))));
+    }
+    if (L.pre && typeof L.pre === 'object') for (const u of UNLOCKS)
+      u.customPre = Array.isArray(L.pre[u.id]) && u.id !== 'shop_01' ? L.pre[u.id].filter(id => typeof id === 'string' && id !== u.id && UNLOCK_BY_ID[id]) : null;
+    if (L.config) for (const k in CONFIG) {
+      const v = L.config[k];
+      if (Array.isArray(CONFIG[k]) && Array.isArray(v)) CONFIG[k] = CONFIG[k].map((d, i) => num(v[i], d));
+      else if (typeof CONFIG[k] === 'number') CONFIG[k] = num(v, CONFIG[k]);
+    }
+    recomputeDerived();
+  }
+
+  // ---- Durum ----
+  const lvl = (s, id) => (s.unlocks[id] ? s.unlocks[id].level : 0);
+  const done = (s, id) => lvl(s, id) >= 1;
+  const maxLevel = u => u.levels || 1;
+  const maxed = (s, u) => lvl(s, u.id) >= maxLevel(u);
+  function costOf(s, u) {
+    const l = lvl(s, u.id);
+    if (u.costMode === 'linear') return u.cost * (l + 1);
+    if (maxLevel(u) > 1) return Math.round(u.cost * Math.pow(CONFIG.levelCostMult, l));
+    return u.cost;
+  }
+  function ensureUnlocks(s) { for (const u of UNLOCKS) if (!s.unlocks[u.id]) s.unlocks[u.id] = { paid: 0, level: 0, acc: 0 }; }
+
+  const bufferCap = s => CONFIG.bufferCap[done(s, 'grill_buffer_02') ? 1 : 0];
+  const queueCap = s => Math.min(SLOTS.length, CONFIG.queueCap[done(s, 'queue_02') ? 1 : 0]);
+  const fryTime = s => CONFIG.fryTime * Math.pow(1 - CONFIG.fryerSpeedStep, lvl(s, 'fryer_speed'));
+  const fryerCap = s => CONFIG.fryerCap + CONFIG.fryerCapStep * lvl(s, 'fryer_cap');
+  const carryCap = s => Math.min(CONFIG.maxCarry, CONFIG.carryCap + lvl(s, 'carry'));
+  const cookTime = s => CONFIG.cookTime * Math.pow(1 - CONFIG.cookSpeedStep, lvl(s, 'cook_speed'));
+  const staffSpeed = s => CONFIG.staffSpeed * (1 + CONFIG.staffSpeedStep * lvl(s, 'staff_speed'));
+  const hypeBoost = s => 1 + (s.hype || 0) * CONFIG.hypeMaxBoost;
+  const spawnInterval = s => CONFIG.spawnInterval[done(s, 'queue_02') ? 1 : 0] / hypeBoost(s);
+  const prereqsMet = (s, u) => u.pre.every(p => done(s, p)) && (!u.reveal || !!s.revealed[u.id]);
+  const inZone = (p, u) => Math.abs(p.x - u.x) <= u.hw && Math.abs(p.z - u.z) <= u.hd;
+  const onPad = (p, pad) => Math.hypot(p.x - pad.x, p.z - pad.z) <= pad.r;
+  const isStill = s => s.player.still >= CONFIG.stopDelay;
+  const invTotal = inv => inv.burger + inv.fries;
+
+  function createGame(save) {
+    const s = {
+      wallet: CONFIG.startMoney, unlocks: {}, buffer: 0, fries: 0, inv: { burger: 0, fries: 0 }, totalSales: 0,
+      player: { x: START_POS.x, z: START_POS.z, face: Math.PI, still: 0, speed: 0 },
+      customers: [], staff: [], spawnT: 0, cookT: { grill: 0, grill2: 0 }, cooking: {}, fryT: 0, pickT: 0, pickFT: 0, serveT: 0,
+      hype: 0, hypeEver: false, hypeTask: false, fastServes: 0, pile: 0, collectT: 0, collected: 0, revealed: {}, dineT: 0, tableServeT: 0,
+      zoneLock: false, rng: 12345, nextId: 1, spawned: 0, lost: 0, time: 0, events: [], dirty: false
+    };
+    ensureUnlocks(s);
+    if (save && save.schemaVersion >= 1 && save.schemaVersion <= 3) {
+      s.wallet = Math.max(0, save.wallet | 0);
+      const rename = id => (id === 'garcon_01' ? 'garcon' : id);
+      for (const id0 of save.completedUnlocks || []) { const id = rename(id0); if (s.unlocks[id]) s.unlocks[id].level = Math.max(1, s.unlocks[id].level); }
+      for (const id0 in save.levels || {}) { const id = rename(id0); if (s.unlocks[id]) s.unlocks[id].level = Math.max(0, Math.min(maxLevel(UNLOCK_BY_ID[id]), save.levels[id0] | 0)); }
+      for (const id0 in save.partialPayments || {}) { const id = rename(id0); if (s.unlocks[id] && !maxed(s, UNLOCK_BY_ID[id])) s.unlocks[id].paid = Math.min(costOf(s, UNLOCK_BY_ID[id]) - 1, Math.max(0, save.partialPayments[id0] | 0)); }
+      for (const id of save.revealed || []) s.revealed[id] = true;
+      const b = save.stationBuffers || {};
+      s.buffer = Math.min(bufferCap(s), Math.max(0, b.grill_01 | 0));
+      s.fries = Math.min(fryerCap(s), Math.max(0, b.fryer | 0));
+      const inv = save.playerInventory || {};
+      s.inv.burger = Math.max(0, inv.meatball | 0); s.inv.fries = Math.max(0, inv.fries | 0);
+      while (invTotal(s.inv) > carryCap(s)) { if (s.inv.fries) s.inv.fries--; else s.inv.burger--; }
+      s.totalSales = save.totalSales | 0; s.pile = Math.max(0, save.pile | 0); s.collected = save.collected | 0;
+      s.hype = Math.max(0, Math.min(1, +save.hype || 0)); s.hypeEver = !!save.hypeEver || s.hype > 0; s.hypeTask = !!save.hypeTask;
+      if (save.schemaVersion === 1) s.collected = s.totalSales;
+      if (save.playerPosition) { s.player.x = +save.playerPosition.x || 0; s.player.z = +save.playerPosition.z || 0; }
+      if (!done(s, 'shop_01') || !isFinite(s.player.x) || !isFinite(s.player.z)) { s.player.x = START_POS.x; s.player.z = START_POS.z; }
+      if (done(s, 'waiter_01')) addStaff(s, 'waiter', true);
+      if (done(s, 'cook_01')) addStaff(s, 'cook', true, 'grill');
+      if (done(s, 'cook_02')) addStaff(s, 'cook', true, 'grill2');
+      for (let i = 0; i < lvl(s, 'garcon'); i++) addStaff(s, 'garcon', true);
+      if (Array.isArray(save.staffRoles)) s.staff.filter(isServer).forEach((w, i) => { const r = save.staffRoles[i]; if (r === 'queue' || r === 'dine') w.role = r; });
+      resolveCollisions(s);
+    }
+    return s;
+  }
+
+  function serialize(s) {
+    const partial = {}, completed = [], levels = {};
+    for (const u of UNLOCKS) {
+      const st = s.unlocks[u.id]; if (!st) continue;
+      if (st.level >= 1 && maxLevel(u) === 1) completed.push(u.id);
+      if (maxLevel(u) > 1 && st.level) levels[u.id] = st.level;
+      if (st.paid > 0) partial[u.id] = st.paid;
+    }
+    const sb = s.staff.reduce((a, w) => a + w.inv.burger, 0), sf = s.staff.reduce((a, w) => a + w.inv.fries, 0);
+    return {
+      schemaVersion: 3, wallet: s.wallet, pile: s.pile, hype: +s.hype.toFixed(3), hypeEver: !!s.hypeEver, hypeTask: !!s.hypeTask, collected: s.collected, revealed: Object.keys(s.revealed),
+      completedUnlocks: completed, levels, partialPayments: partial,
+      stationBuffers: { grill_01: Math.min(bufferCap(s), s.buffer + sb), fryer: Math.min(fryerCap(s), s.fries + sf) },
+      playerInventory: { meatball: s.inv.burger, fries: s.inv.fries }, staffRoles: s.staff.filter(isServer).map(w => w.role),
+      playerPosition: { x: +s.player.x.toFixed(2), y: 0, z: +s.player.z.toFixed(2) }, totalSales: s.totalSales
+    };
+  }
+
+  function obstacles(s) {
+    const list = allWalls(done(s, 'expansion_01'));
+    if (!done(s, 'shop_01')) list.push(DOOR);
+    if (done(s, 'grill_01')) list.push(boxOf(STATIONS.grill), boxOf(STATIONS.shelf), boxOf(STATIONS.counter));
+    if (done(s, 'grill_02')) list.push(boxOf(STATIONS.grill2));
+    if (done(s, 'fryer')) list.push(boxOf(STATIONS.fryer));
+    for (const t of TABLES) if (done(s, t.id)) list.push(boxOf({ x: t.x, z: t.z, w: TABLE_SIZE.w, d: TABLE_SIZE.d }));
+    return list;
+  }
+
+  function resolveCollisions(s) {
+    const p = s.player, r = CONFIG.playerRadius;
+    for (let pass = 0; pass < 3; pass++) {
+      for (const b of obstacles(s)) {
+        const cx = Math.max(b.x0, Math.min(p.x, b.x1)), cz = Math.max(b.z0, Math.min(p.z, b.z1));
+        const dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz);
+        if (d >= r) continue;
+        if (d > 1e-6) { p.x = cx + dx / d * r; p.z = cz + dz / d * r; }
+        else {
+          const opts = [[b.x0 - r - p.x, 0], [b.x1 + r - p.x, 0], [0, b.z0 - r - p.z], [0, b.z1 + r - p.z]];
+          opts.sort((a, c) => Math.abs(a[0] + a[1]) - Math.abs(c[0] + c[1]));
+          p.x += opts[0][0]; p.z += opts[0][1];
+        }
+      }
+      p.x = Math.max(BOUNDS.x0, Math.min(BOUNDS.x1, p.x));
+      p.z = Math.max(BOUNDS.z0, Math.min(BOUNDS.z1, p.z));
+    }
+  }
+
+  function emit(s, ev) { s.events.push(ev); }
+  function rand(s) { s.rng = (s.rng * 1103515245 + 12345) % 2147483648; return s.rng / 2147483648; }
+
+  function addStaff(s, type, instant, grill) {
+    const homes = { waiter: STAFF_SPOTS.waiterIdle, garcon: STAFF_SPOTS.garconIdle, cook: grill === 'grill2' ? STAFF_SPOTS.cook2 : STAFF_SPOTS.cook };
+    const src = type === 'cook' ? UNLOCK_BY_ID[grill === 'grill2' ? 'cook_02' : 'cook_01'] : type === 'waiter' ? UNLOCK_BY_ID.waiter_01 : UNLOCK_BY_ID.garcon;
+    const at = instant ? homes[type] : src;
+    const w = { id: s.nextId++, type, grill, role: type === 'waiter' ? 'queue' : type === 'garcon' ? 'dine' : null, x: at.x, z: at.z, face: 0, inv: { burger: 0, fries: 0 }, state: 'idle', target: null, serveT: 0, moving: false, atStation: false, path: [], dest: null };
+    w.index = s.staff.filter(o => o.type === type).length;
+    s.staff.push(w);
+  }
+
+  function complete(s, u) {
+    const st = s.unlocks[u.id];
+    st.level++; st.paid = 0; st.acc = 0; s.zoneLock = true;
+    emit(s, { type: 'unlock', id: u.id, level: st.level, x: u.x, z: u.z });
+    if (u.id === 'grill_01') s.spawnT = spawnInterval(s) - 0.8;
+    if (u.id === 'waiter_01') addStaff(s, 'waiter');
+    if (u.id === 'cook_01') addStaff(s, 'cook', false, 'grill');
+    if (u.id === 'cook_02') addStaff(s, 'cook', false, 'grill2');
+    if (u.id === 'garcon') addStaff(s, 'garcon');
+    if (u.table) s.dineT = Math.max(s.dineT, CONFIG.dineSpawnInterval - 1.5);
+    s.dirty = true;
+  }
+
+  // GDD 12.4 – ödeme. Bir alan tamamlanınca oyuncu alandan çıkmadan yeni alan ödeme almaz.
+  function tickUnlocks(s, dt) {
+    for (const u of UNLOCKS) if (u.reveal != null && !s.revealed[u.id] && u.pre.every(p => done(s, p)) && s.wallet >= u.reveal) {
+      s.revealed[u.id] = true; s.dirty = true; emit(s, { type: 'reveal', id: u.id, x: u.x, z: u.z });
+    }
+    if (s.zoneLock) {
+      if (UNLOCKS.some(u => !maxed(s, u) && prereqsMet(s, u) && inZone(s.player, u))) { for (const u of UNLOCKS) s.unlocks[u.id].acc = 0; return; }
+      s.zoneLock = false;
+    }
+    for (const u of UNLOCKS) {
+      const st = s.unlocks[u.id];
+      if (maxed(s, u) || !prereqsMet(s, u) || !inZone(s.player, u) || !isStill(s)) { st.acc = 0; continue; }
+      const cost = costOf(s, u);
+      st.acc += dt * Math.max(CONFIG.payRate, cost / CONFIG.payMaxSeconds);
+      const budget = Math.floor(st.acc); st.acc -= budget;
+      const amount = Math.min(budget, s.wallet, cost - st.paid);
+      if (amount <= 0) continue;
+      s.wallet -= amount; st.paid += amount;
+      emit(s, { type: 'pay', id: u.id, amount });
+      s.dirty = true;
+      if (st.paid >= cost) complete(s, u);
+      break; // aynı anda tek alana ödeme
+    }
+  }
+
+  function movePlayer(s, input, dt) {
+    const p = s.player, ox = p.x, oz = p.z;
+    let mx = input ? input.x || 0 : 0, mz = input ? input.z || 0 : 0;
+    const len = Math.hypot(mx, mz); if (len > 1) { mx /= len; mz /= len; }
+    p.x += mx * CONFIG.playerSpeed * dt; p.z += mz * CONFIG.playerSpeed * dt;
+    if (len > 0.05) p.face = Math.atan2(mx, mz);
+    resolveCollisions(s);
+    p.speed = dt > 0 ? Math.hypot(p.x - ox, p.z - oz) / dt : 0;
+    if (p.speed < CONFIG.stopSpeed) p.still += dt; else p.still = 0;
+  }
+
+  // ---- Üretim: iki ızgara rafı doldurur, fritöz kendi kendine kızartır ----
+  function tickProduction(s, dt) {
+    for (const g of GRILLS) {
+      s.cooking[g.key] = false;
+      if (!done(s, g.unlock)) continue;
+      const cookHere = s.staff.some(w => w.type === 'cook' && w.grill === g.key && w.atStation);
+      const boss = onPad(s.player, PADS[g.pad]) && isStill(s);
+      const active = cookHere || boss;
+      s.bossAt = boss ? g.key : (s.bossAt === g.key ? null : s.bossAt);
+      if (!active) continue;
+      const ct = cookTime(s);
+      if (s.buffer >= bufferCap(s)) { s.cookT[g.key] = Math.min(s.cookT[g.key], ct); continue; }
+      s.cooking[g.key] = true; s.cookT[g.key] += dt * (boss ? Math.max(1, CONFIG.bossCookBoost) : 1);
+      while (s.cookT[g.key] >= ct && s.buffer < bufferCap(s)) { s.cookT[g.key] -= ct; s.buffer++; emit(s, { type: 'cooked', grill: g.key }); s.dirty = true; }
+    }
+    s.frying = false;
+    if (done(s, 'fryer') && s.fries < fryerCap(s)) {
+      s.frying = true; s.fryT += dt;
+      if (s.fryT >= fryTime(s)) { s.fryT = 0; s.fries++; emit(s, { type: 'fried' }); s.dirty = true; }
+    }
+  }
+
+  function tickPickup(s, dt) {
+    const cap = carryCap(s);
+    if (done(s, 'grill_01') && onPad(s.player, PADS.pickup) && invTotal(s.inv) < cap && s.buffer > 0) {
+      s.pickT += dt;
+      while (s.pickT >= CONFIG.pickupInterval && invTotal(s.inv) < cap && s.buffer > 0) { s.pickT -= CONFIG.pickupInterval; s.buffer--; s.inv.burger++; emit(s, { type: 'pickup' }); s.dirty = true; }
+    } else s.pickT = 0;
+    if (done(s, 'fryer') && onPad(s.player, PADS.fryer) && invTotal(s.inv) < cap && s.fries > 0) {
+      s.pickFT += dt;
+      while (s.pickFT >= CONFIG.pickupInterval && invTotal(s.inv) < cap && s.fries > 0) { s.pickFT -= CONFIG.pickupInterval; s.fries--; s.inv.fries++; emit(s, { type: 'pickup', fries: true }); s.dirty = true; }
+    } else s.pickFT = 0;
+  }
+
+  // ---- Siparişler ----
+  function makeOrder(s) { return { burger: 1, fries: done(s, 'fryer') && rand(s) < CONFIG.friesChance ? 1 : 0 }; }
+  const needs = c => ({ burger: c.order.burger - c.got.burger, fries: c.order.fries - c.got.fries });
+  const orderDone = c => { const n = needs(c); return n.burger <= 0 && n.fries <= 0; };
+  const canGive = (inv, c) => { const n = needs(c); return (n.burger > 0 && inv.burger > 0) || (n.fries > 0 && inv.fries > 0); };
+  function giveOne(s, inv, c) {
+    const n = needs(c), item = n.burger > 0 && inv.burger > 0 ? 'burger' : 'fries';
+    inv[item]--; c.got[item]++; s.dirty = true;
+    emit(s, { type: 'give', item, x: c.x, z: c.z });
+  }
+  const priceOf = c => (c.kind === 'dine' ? CONFIG.dineIncome : CONFIG.saleIncome) + c.order.fries * CONFIG.friesIncome;
+
+  // ---- Kasa müşterileri ----
+  const slotPos = i => ({ x: SLOTS[i][0], z: SLOTS[i][1] });
+  const activeCustomers = s => s.customers.filter(c => c.kind === 'queue' && c.state !== 'leaving');
+  function front(s) { return s.customers.find(c => c.kind === 'queue' && c.state === 'queue' && c.slot === 0 && c.path.length === 0) || null; }
+  function queueWalk(s, slot) {
+    const tail = Math.min(SLOTS.length, queueCap(s)) - 1, pts = [];
+    for (let i = tail; i >= slot; i--) pts.push(slotPos(i));
+    return pts;
+  }
+  function spawnCustomer(s) {
+    const side = s.spawned % 2 ? 1 : -1, slot = activeCustomers(s).length;
+    s.customers.push({
+      id: s.nextId++, kind: 'queue', x: side * 9.5, z: 9.2, face: 0, state: 'queue', slot, arrived: false,
+      path: [{ x: 0, z: 6.4 }, { x: 0, z: 4.3 }].concat(queueWalk(s, slot)), patience: CONFIG.patience,
+      noTimeout: s.spawned === 0, reservedBy: null, look: (s.spawned * 7 + 3) % 11, moving: true, mood: null,
+      order: makeOrder(s), got: { burger: 0, fries: 0 }
+    });
+    s.spawned++;
+  }
+  function hallIn(st) { return isExp(st) ? HALL.map(p => ({ x: p.x, z: p.z })) : [{ x: -0.3, z: st.z + 0.9 }]; }
+  function customerLeaves(s, c, happy) {
+    const oldSlot = c.slot, side = c.id % 2 ? 1 : -1;
+    c.state = 'leaving'; c.reservedBy = null; c.mood = happy ? 'happy' : 'angry';
+    if (!happy) { s.lost++; s.hype = Math.max(0, s.hype - CONFIG.hypeLost); emit(s, { type: 'angry', x: c.x, z: c.z }); }
+    if (c.kind === 'dine') {
+      const st = SEATS[c.seat] || c;
+      const back = isExp(st) ? HALL.slice().reverse().map(p => ({ x: p.x, z: p.z })) : [{ x: -0.3, z: c.z + 0.9 }];
+      c.path = [{ x: c.x, z: c.z + 0.9 }].concat(back, [{ x: 0, z: 4.3 }, { x: 0, z: 6.4 }, { x: side * 9.5, z: 9.2 }]);
+      c.seated = false; c.seat = -1;
+      return;
+    }
+    c.path = EXITS.map(e => ({ x: e.x, z: e.z })).concat([{ x: 0, z: 4.3 }, { x: 0, z: 6.4 }, { x: side * 9.5, z: 9.2 }]);
+    for (const o of activeCustomers(s)) if (o.slot > oldSlot) {
+      o.slot--; const p = slotPos(o.slot);
+      if (o.path.length) o.path[o.path.length - 1] = p; else o.path = [p];
+    }
+  }
+  // Bekleme süresi sabrın yarısını geçmeden servis → popülerlik artar
+  function rateService(s, c) {
+    const fast = c.noTimeout || c.patience >= CONFIG.patience / 2;
+    s.hype = Math.max(0, Math.min(1, (s.hype || 0) + (fast ? CONFIG.hypeFast : -CONFIG.hypeSlow)));
+    if (fast) s.fastServes++;
+    emit(s, { type: fast ? 'fast' : 'slow', x: c.x, z: c.z });
+  }
+  // Satış parası kasanın yanındaki yığına gider
+  function sell(s, c, by) {
+    const amount = priceOf(c);
+    s.pile += amount; s.totalSales++; s.dirty = true;
+    rateService(s, c);
+    emit(s, { type: 'sale', x: c.x, z: c.z, amount, by });
+    customerLeaves(s, c, true);
+  }
+  function tickCollect(s, dt) {
+    if (s.pile <= 0 || Math.hypot(s.player.x - PILE.x, s.player.z - PILE.z) > PILE.r) { s.collectT = 0; return; }
+    s.collectT += dt;
+    while (s.collectT >= CONFIG.collectInterval && s.pile > 0) {
+      s.collectT -= CONFIG.collectInterval;
+      const amount = Math.min(s.pile, Math.max(CONFIG.saleIncome, Math.ceil(s.pile / 40)));
+      s.pile -= amount; s.wallet += amount; s.collected += amount; s.dirty = true;
+      emit(s, { type: 'collect', amount });
+    }
+  }
+
+  function followPath(e, speed, dt) {
+    let rem = speed * dt; e.moving = false;
+    while (e.path.length && rem > 0) {
+      const t = e.path[0], dx = t.x - e.x, dz = t.z - e.z, d = Math.hypot(dx, dz);
+      if (d > 1e-4) { e.face = Math.atan2(dx, dz); e.moving = true; }
+      if (d <= rem) { e.x = t.x; e.z = t.z; rem -= d; e.path.shift(); }
+      else { e.x += dx / d * rem; e.z += dz / d * rem; rem = 0; }
+    }
+  }
+  // Çalışan hedefe gider; ana salon ile genişleme salonu arasında geçitten geçer
+  function navTo(e, dest, speed, dt) {
+    if (!e.dest || Math.abs(e.dest.x - dest.x) > 1e-3 || Math.abs(e.dest.z - dest.z) > 1e-3) {
+      e.dest = { x: dest.x, z: dest.z };
+      const a = isExp(e), b = isExp(dest);
+      const via = a === b ? [] : (b ? [HALL[1], HALL[2], HALL[3]] : [HALL[3], HALL[2], HALL[1]]);
+      e.path = via.map(p => ({ x: p.x, z: p.z })).concat([{ x: dest.x, z: dest.z }]);
+    }
+    followPath(e, speed, dt);
+    return e.path.length === 0;
+  }
+
+  function tickCustomers(s, dt) {
+    if (done(s, 'grill_01')) {
+      if (activeCustomers(s).length < queueCap(s)) { s.spawnT += dt; if (s.spawnT >= spawnInterval(s)) { s.spawnT = 0; spawnCustomer(s); } }
+      else s.spawnT = 0;
+    }
+    for (const c of s.customers) {
+      followPath(c, CONFIG.customerSpeed, dt);
+      if (c.kind !== 'queue' || c.state !== 'queue') continue;
+      if (!c.arrived && c.path.length === 0) c.arrived = true;
+      if (c.arrived && !c.reservedBy && !c.noTimeout) { c.patience -= dt; if (c.patience <= 0) customerLeaves(s, c, false); }
+    }
+    s.customers = s.customers.filter(c => !(c.state === 'leaving' && c.path.length === 0));
+    tickDiners(s, dt);
+  }
+
+  // ---- Masa müşterileri ----
+  const seatTaken = s => { const t = new Set(); for (const c of s.customers) if (c.kind === 'dine' && c.seat >= 0) t.add(c.seat); return t; };
+  function freeSeats(s) { const taken = seatTaken(s); const out = []; SEATS.forEach((st, i) => { if (done(s, st.table) && !taken.has(i)) out.push(i); }); return out; }
+  function spawnDiner(s) {
+    const free = freeSeats(s); if (!free.length) return;
+    const seat = free[(s.spawned * 5) % free.length], st = SEATS[seat], side = s.spawned % 2 ? 1 : -1;
+    s.customers.push({
+      id: s.nextId++, kind: 'dine', x: side * 9.5, z: 9.2, face: 0, state: 'dine', seat, seated: false, served: false, eatT: 0,
+      path: [{ x: 0, z: 6.4 }, { x: 0, z: 4.3 }].concat(hallIn(st), [{ x: st.x, z: st.z + 0.9 }, { x: st.x, z: st.z }]),
+      patience: CONFIG.patience, reservedBy: null, look: (s.spawned * 7 + 3) % 11, moving: true, mood: null,
+      order: makeOrder(s), got: { burger: 0, fries: 0 }
+    });
+    s.spawned++;
+  }
+  const waitingDiners = s => s.customers.filter(c => c.kind === 'dine' && c.state === 'dine' && c.seated && !c.served);
+  function serveDiner(s, c, by) { c.served = true; c.reservedBy = null; c.eatT = 0; rateService(s, c); emit(s, { type: 'served', x: c.x, z: c.z, by }); }
+  function tickDiners(s, dt) {
+    if (TABLES.some(t => done(s, t.id))) {
+      if (freeSeats(s).length) { s.dineT += dt; if (s.dineT >= CONFIG.dineSpawnInterval / hypeBoost(s)) { s.dineT = 0; spawnDiner(s); } }
+      else s.dineT = 0;
+    }
+    for (const c of s.customers) {
+      if (c.kind !== 'dine' || c.state !== 'dine') continue;
+      if (!c.seated && c.path.length === 0) { c.seated = true; c.face = SEATS[c.seat].face; }
+      if (!c.seated) continue;
+      if (c.served) {
+        c.eatT += dt;
+        if (c.eatT >= CONFIG.eatTime) {
+          const amount = priceOf(c); s.pile += amount; s.totalSales++; s.dirty = true;
+          emit(s, { type: 'sale', x: c.x, z: c.z, amount, by: 'table' });
+          customerLeaves(s, c, true);
+        }
+      } else if (!c.reservedBy) { c.patience -= dt; if (c.patience <= 0) customerLeaves(s, c, false); }
+    }
+  }
+  const tableOf = c => UNLOCK_BY_ID[SEATS[c.seat].table];
+  const nearTable = (p, t) => Math.abs(p.x - t.x) <= 1.45 && Math.abs(p.z - t.z) <= 1.15;
+
+  // ---- Oyuncu servisi ----
+  // Çalışanın rezervasyonunu bırakır; çalışan elindeki ürünle boşa çıkar ve sonraki müşteriye geçer
+  function releaseStaffReservation(s, c) {
+    if (!c.reservedBy || c.reservedBy === 'player') return;
+    const w = s.staff.find(o => 'staff' + o.id === c.reservedBy);
+    if (w) { w.target = null; w.serveT = 0; w.state = 'idle'; }
+    c.reservedBy = null;
+  }
+  function tickPlayerServe(s, dt) {
+    const f = front(s);
+    const onServe = done(s, 'grill_01') && onPad(s.player, PADS.serve);
+    const mine = s.customers.find(c => c.kind === 'queue' && c.reservedBy === 'player');
+    if (mine && (!onServe || mine !== f || !canGive(s.inv, mine))) { mine.reservedBy = null; s.serveT = 0; }
+    if (!onServe || !f) { s.serveT = 0; return; }
+    // Oyuncunun elinde siparişten bir ürün varsa müşteri beklemez: çalışan yoldaysa servisi oyuncu devralır
+    if (f.reservedBy !== 'player' && canGive(s.inv, f)) { releaseStaffReservation(s, f); f.reservedBy = 'player'; s.serveT = 0; }
+    if (f.reservedBy !== 'player') return;
+    s.serveT += dt;
+    if (s.serveT >= CONFIG.serveTime) { s.serveT = 0; giveOne(s, s.inv, f); if (orderDone(f)) sell(s, f, 'player'); }
+  }
+  function tickPlayerTableServe(s, dt) {
+    let t = s.customers.find(c => c.kind === 'dine' && c.reservedBy === 'player');
+    if (t && (t.state !== 'dine' || !canGive(s.inv, t) || !nearTable(s.player, tableOf(t)))) { t.reservedBy = null; t = null; s.tableServeT = 0; }
+    if (!t) {
+      const near = waitingDiners(s).filter(c => canGive(s.inv, c) && nearTable(s.player, tableOf(c)));
+      t = near.find(c => !c.reservedBy) || near[0];
+      if (t && t.reservedBy) releaseStaffReservation(s, t);
+      if (!t) { s.tableServeT = 0; return; }
+      t.reservedBy = 'player'; s.tableServeT = 0;
+    }
+    s.tableServeT += dt;
+    if (s.tableServeT >= CONFIG.serveTime) { s.tableServeT = 0; giveOne(s, s.inv, t); if (orderDone(t)) serveDiner(s, t, 'player'); }
+  }
+
+  // ---- Çalışanlar ----
+  // Servis elemanı (kasa) ve garson (masalar) aynı döngüyü kullanır:
+  // Idle → Rezerve et → Eksik ürünleri raftan / fritözden al → Müşteriye git → Teker teker ver → Idle
+  function obtainable(s, w, c) {
+    const n = needs(c);
+    const okB = n.burger <= w.inv.burger || s.buffer > 0;
+    const okF = n.fries <= w.inv.fries || s.fries > 0 || (done(s, 'fryer') && n.fries - w.inv.fries <= CONFIG.staffCarry);
+    return okB && okF && (n.burger <= w.inv.burger || s.buffer > 0);
+  }
+  // Kasa çalışanlarının alabileceği müşteriler: sıranın ilk N'i (N = kasadaki çalışan sayısı), yerine varmış ve boşta
+  function counterCandidates(s) {
+    const n = s.staff.filter(w => isServer(w) && w.role === 'queue').length;
+    return s.customers.filter(c => c.kind === 'queue' && c.state === 'queue' && c.slot < n && c.path.length === 0 && !c.reservedBy).sort((a, b) => a.slot - b.slot);
+  }
+  // Müşterinin sıradaki yerine göre kasa içindeki servis noktası (1. sıradaki "Servis el. verir" noktası, diğerleri ona paralel)
+  function counterSpot(c) {
+    const sv = STAFF_SPOTS.waiterServe, s0 = SLOTS[0], p = SLOTS[Math.min(c.slot, SLOTS.length - 1)];
+    return { x: p[0] + (sv.x - s0[0]), z: p[1] + (sv.z - s0[1]) };
+  }
+  function tickServer(s, w, dt) {
+    const key = 'staff' + w.id, sp = staffSpeed(s), forQueue = w.role === 'queue';
+    let tgt = w.target ? s.customers.find(c => c.id === w.target && c.reservedBy === key && c.state === (forQueue ? 'queue' : 'dine')) : null;
+    if (w.target && !tgt) { w.target = null; w.serveT = 0; }
+    if (!tgt) {
+      // Kasada N çalışan varsa sıranın ilk N müşterisine aynı anda servis yapılır (en öndeki önce)
+      const cand = forQueue ? counterCandidates(s)[0] || null : waitingDiners(s).find(c => !c.reservedBy);
+      // elinde ürün olan boş bir kasa çalışanı varsa önce o alsın
+      const readyMate = forQueue && cand && invTotal(w.inv) === 0 && s.staff.some(o => o !== w && o.role === 'queue' && !o.target && o.inv.burger >= cand.order.burger);
+      if (cand && !readyMate && obtainable(s, w, cand)) { cand.reservedBy = key; w.target = cand.id; tgt = cand; }
+      else {
+        // Kasadaki boş çalışan: sırada bekleyen varsa önceden hamburger alıp hazırda bekler
+        if (forQueue && invTotal(w.inv) === 0 && s.buffer > 0 && activeCustomers(s).length > 1) {
+          w.state = 'prefetch';
+          if (navTo(w, STAFF_SPOTS.waiterPickup, sp, dt)) { s.buffer--; w.inv.burger++; emit(s, { type: 'pickup', staff: true }); s.dirty = true; }
+          return;
+        }
+        w.state = 'idle';
+        const ri = w.roleIndex || 0;
+        if (forQueue && invTotal(w.inv) > 0) { const sv = STAFF_SPOTS.waiterServe; navTo(w, { x: sv.x - 0.55 * ri, z: sv.z - 0.3 * ri }, sp, dt); return; }
+        const home = forQueue ? STAFF_SPOTS.waiterIdle : STAFF_SPOTS.garconIdle;
+        navTo(w, { x: home.x + (ri % 4) * 0.55, z: home.z + Math.floor(ri / 4) * 0.55 }, sp, dt);
+        return;
+      }
+    }
+    const n = needs(tgt), fetchB = Math.max(0, n.burger - w.inv.burger), fetchF = Math.max(0, n.fries - w.inv.fries);
+    if (fetchB > 0) {
+      w.state = 'toPickup';
+      if (navTo(w, STAFF_SPOTS.waiterPickup, sp, dt) && s.buffer > 0) {
+        const k = Math.min(fetchB, s.buffer, CONFIG.staffCarry - invTotal(w.inv));
+        if (k > 0) { s.buffer -= k; w.inv.burger += k; emit(s, { type: 'pickup', staff: true }); s.dirty = true; }
+      }
+    } else if (fetchF > 0) {
+      w.state = 'toFryer';
+      if (navTo(w, STAFF_SPOTS.friesPickup, sp, dt) && s.fries > 0) {
+        const k = Math.min(fetchF, s.fries, CONFIG.staffCarry - invTotal(w.inv));
+        if (k > 0) { s.fries -= k; w.inv.fries += k; emit(s, { type: 'pickup', staff: true, fries: true }); s.dirty = true; }
+      }
+    } else {
+      w.state = 'toServe';
+      let spot, face;
+      if (forQueue) { spot = counterSpot(tgt); face = Math.atan2(tgt.x - spot.x, tgt.z - spot.z); }
+      else { const t = tableOf(tgt); spot = { x: t.x + SEATS[tgt.seat].side * 0.3, z: t.z + 0.95 }; face = Math.PI; }
+      const arrived = navTo(w, spot, sp, dt);
+      if (forQueue && tgt.path.length) { w.serveT = 0; return; } // müşteri sırada ilerliyor: yerine varınca verilir
+      if (arrived) {
+        w.face = face; w.serveT += dt;
+        if (w.serveT >= CONFIG.serveTime) {
+          w.serveT = 0; giveOne(s, w.inv, tgt);
+          if (orderDone(tgt)) { w.target = null; w.state = 'idle'; if (forQueue) sell(s, tgt, 'staff'); else serveDiner(s, tgt, 'staff'); }
+        }
+      }
+    }
+  }
+  // Ekip paneli: servis yapan çalışanı kasa (queue) ile masalar (dine) arasında kaydırır
+  const isServer = w => w.type === 'waiter' || w.type === 'garcon';
+  function setRole(s, w, role) {
+    if (!isServer(w) || (role !== 'queue' && role !== 'dine') || w.role === role) return false;
+    const c = s.customers.find(c => c.reservedBy === 'staff' + w.id); if (c) c.reservedBy = null;
+    w.role = role; w.target = null; w.serveT = 0; w.state = 'idle'; w.dest = null; w.path = [];
+    s.dirty = true; emit(s, { type: 'role', id: w.id, role });
+    return true;
+  }
+  function moveRole(s, role) {
+    const pool = s.staff.filter(w => isServer(w) && w.role !== role);
+    if (!pool.length) return null;
+    const w = pool.find(w => !w.target && invTotal(w.inv) === 0) || pool.find(w => !w.target) || pool[pool.length - 1];
+    setRole(s, w, role); return w;
+  }
+  const roleCounts = s => ({ queue: s.staff.filter(w => isServer(w) && w.role === 'queue').length, dine: s.staff.filter(w => isServer(w) && w.role === 'dine').length });
+  function tickStaff(s, dt) {
+    const ri = { queue: 0, dine: 0 };
+    for (const w of s.staff) if (isServer(w)) w.roleIndex = ri[w.role]++;
+    for (const w of s.staff) {
+      if (w.type === 'cook') {
+        const spot = w.grill === 'grill2' ? STAFF_SPOTS.cook2 : STAFF_SPOTS.cook;
+        if (!w.atStation) { if (navTo(w, spot, staffSpeed(s), dt)) { w.atStation = true; w.face = Math.PI; } }
+        continue;
+      }
+      tickServer(s, w, dt);
+    }
+  }
+
+  function resetActors(s) {
+    ensureUnlocks(s);
+    s.customers.length = 0; s.serveT = 0; s.tableServeT = 0;
+    for (const w of s.staff) {
+      s.buffer = Math.min(bufferCap(s), s.buffer + w.inv.burger); s.fries = Math.min(fryerCap(s), s.fries + w.inv.fries);
+      w.inv = { burger: 0, fries: 0 }; w.target = null; w.state = 'idle'; w.atStation = false; w.serveT = 0; w.path = []; w.dest = null;
+    }
+    resolveCollisions(s);
+  }
+
+  function step(s, dt, input) {
+    dt = Math.min(dt, 0.1);
+    ensureUnlocks(s);
+    s.time += dt;
+    s.hype = Math.max(0, (s.hype || 0) - CONFIG.hypeDecay * dt);
+    // Popülerlik bir kez yükselip sıfıra düşerse "popülerliği yükselt" görevi başlar
+    if (s.hype > 0.001) s.hypeEver = true;
+    if (s.hypeEver && s.hype <= 0 && !s.hypeTask) { s.hypeTask = true; emit(s, { type: 'hypeTask' }); }
+    if (s.hypeTask && s.hype >= CONFIG.hypeTaskClear) { s.hypeTask = false; emit(s, { type: 'hypeRecovered' }); }
+    movePlayer(s, input, dt);
+    tickUnlocks(s, dt);
+    tickProduction(s, dt);
+    tickPickup(s, dt);
+    tickCustomers(s, dt);
+    tickPlayerServe(s, dt);
+    tickPlayerTableServe(s, dt);
+    tickCollect(s, dt);
+    tickStaff(s, dt);
+  }
+
+  function zoneState(s, u) {
+    const st = s.unlocks[u.id];
+    if (!st) return 'Locked';
+    if (maxed(s, u)) return 'Completed';
+    if (!prereqsMet(s, u)) return 'Locked';
+    if (inZone(s.player, u) && isStill(s) && s.wallet > 0 && !s.zoneLock) return 'Paying';
+    return st.paid > 0 ? 'PartiallyPaid' : 'Available';
+  }
+
+  const TASK_TEXT = {
+    waiter_01: 'Servis elemanı al', cook_01: 'Aşçı al, üretim otomatikleşsin', garcon: 'Garson al, masalara servis yapsın',
+    grill_buffer_02: 'Tezgâh kapasitesini artır', queue_02: 'Bekleme alanını büyüt', grill_02: 'İkinci ızgarayı kur',
+    cook_02: 'İkinci aşçıyı al', fryer: 'Patates kızartma makinesi kur', expansion_01: 'Restoranı genişlet, yeni salon aç',
+    cook_speed: 'Pişirme hızını artır', staff_speed: 'Çalışanları hızlandır', carry: 'Taşıma kapasiteni artır', fryer_cap: 'Fritöz kapasitesini artır', fryer_speed: 'Fritözü hızlandır'
+  };
+  const LEVEL_TEXT = {
+    cook_speed: n => `Pişirme hızını ${n}. seviyeye çıkar`, staff_speed: n => `Çalışan hızını ${n}. seviyeye çıkar`,
+    carry: n => `Taşıma kapasiteni ${n}. seviyeye çıkar`, fryer_speed: n => `Fritöz hızını ${n}. seviyeye çıkar`, fryer_cap: n => `Fritöz kapasitesini ${n}. seviyeye çıkar`
+  };
+  const TASK_ORDER = ['waiter_01', '@table', 'cook_01', 'garcon', 'grill_buffer_02', 'queue_02', 'grill_02', 'cook_02', 'fryer', 'expansion_01', '@tables', 'cook_speed', 'fryer_cap', 'fryer_speed', 'carry', 'staff_speed'];
+  function getTask(s) {
+    ensureUnlocks(s);
+    const z = u => ({ x: u.x, z: u.z });
+    const buy = (u, text) => ({ key: u.id, text, target: z(u), need: Math.max(0, costOf(s, u) - s.unlocks[u.id].paid - s.wallet) });
+    const U = UNLOCK_BY_ID;
+    if (!done(s, 'shop_01')) return buy(U.shop_01, 'Dükkânın önündeki alanda dur, dükkânı aç');
+    if (!done(s, 'grill_01')) return buy(U.grill_01, 'Köfte tezgâhını kur');
+    if (s.totalSales === 0) {
+      if (s.inv.burger > 0) return { key: 'serve', text: 'Kasaya git, müşteriye hamburgeri ver', target: PADS.serve };
+      if (s.buffer > 0) return { key: 'pickup', text: 'Hazır köfteleri raftan al', target: PADS.pickup };
+      return { key: 'cook', text: 'Izgaranın önünde dur, köfte pişir', target: PADS.cook };
+    }
+    if (s.collected === 0 && s.pile > 0) return { key: 'collect', text: 'Kasanın yanındaki parayı topla', target: PILE };
+    if (s.hypeTask) return { key: 'hype', text: `Popülerliği yükselt: müşterilere hızlı servis yap (%${Math.round(s.hype * 100)} / %${Math.round(CONFIG.hypeTaskClear * 100)})`, target: PADS.serve };
+    // Öneri sırası dengeli: her grubun (bir yükseltme, masalar) ilerlemesi = alınan / toplam (tek seferlikler 0).
+    // Puanı en düşük olan önerilir: ilerlemesi geride kalan ve ucuz olan öne çıkar; eşitlikte sabit sıra.
+    const avail = u => u && prereqsMet(s, u) && !maxed(s, u);
+    const cands = [];
+    TASK_ORDER.forEach((k, i) => {
+      if (k === '@table' || k === '@tables') {
+        // masalar tek grup: ilerleme = kurulan masa / toplam masa
+        const built = TABLES.filter(t => done(s, t.id)).length;
+        TABLES.forEach((t, ti) => { if (avail(t) && ((k === '@table') === (ti === 0))) cands.push({ u: t, order: i + ti * 0.001, tier: built / TABLES.length }); });
+        return;
+      }
+      const u = U[k];
+      if (!avail(u)) return;
+      if (k === 'garcon' && lvl(s, 'garcon') >= 1) return; // ek garsonlar isteğe bağlı
+      cands.push({ u, order: i, tier: maxLevel(u) > 1 && isFinite(maxLevel(u)) ? lvl(s, k) / maxLevel(u) : 0 });
+    });
+    if (cands.length) {
+      // puan = grubun ilerlemesi + fiyat payı: hem geride kalan grup hem ucuz olan öne çıkar
+      const score = c => c.tier + costOf(s, c.u) / CONFIG.taskCostScale;
+      cands.sort((a, b) => score(a) - score(b) || a.order - b.order);
+      const u = cands[0].u, l = lvl(s, u.id);
+      if (u.table) return buy(u, (done(s, TABLES[0].id) ? 'Yeni masa kur: ' : 'İlk masayı kur: ') + u.name);
+      if (maxLevel(u) > 1 && isFinite(maxLevel(u)) && l >= 1) return buy(u, LEVEL_TEXT[u.id](l + 1));
+      return buy(u, TASK_TEXT[u.id]);
+    }
+    if (s.pile >= 200) return { key: 'collect', text: 'Kasada para birikti, topla', target: PILE };
+    return { key: 'done', text: 'Restoran tam kapasite! İstersen yeni garsonlar al', target: z(U.garcon) };
+  }
+
+  // Admin "Buradan test et": hedefin tüm ön koşulları alınmış bir kayıt üretir
+  function testSave(targetId, opts = {}) {
+    const target = UNLOCK_BY_ID[targetId]; if (!target) return null;
+    const need = new Set(['shop_01']);
+    const add = id => { if (need.has(id) || !UNLOCK_BY_ID[id]) return; need.add(id); for (const p of UNLOCK_BY_ID[id].pre) add(p); };
+    for (const p of target.pre) add(p);
+    if (opts.includeTarget) add(targetId);
+    const s = createGame();
+    for (const id of need) s.unlocks[id].level = 1;
+    if (opts.includeTarget && opts.targetLevel) s.unlocks[targetId].level = Math.max(1, Math.min(maxLevel(target), opts.targetLevel | 0));
+    for (const u of UNLOCKS) if (u.reveal && (need.has(u.id) || u.id === targetId)) s.revealed[u.id] = true;
+    s.wallet = Math.max(0, Math.round(opts.money != null ? opts.money : costOf(s, target)));
+    if (need.has('grill_01')) { s.totalSales = 1; s.collected = 1; } // eğitim adımları atlanır
+    // başlangıç: hedef alanın yanında, başka hiçbir yatırım alanının ve engelin üstünde olmayan ilk nokta
+    let p = START_POS;
+    if (target.id !== 'shop_01') {
+      const free = q => !UNLOCKS.some(u => u !== target && Math.abs(q.x - u.x) <= u.hw + 0.4 && Math.abs(q.z - u.z) <= u.hd + 0.4)
+        && !obstacles(s).some(b => q.x > b.x0 - 0.4 && q.x < b.x1 + 0.4 && q.z > b.z0 - 0.4 && q.z < b.z1 + 0.4)
+        && (!isExp(q) || need.has('expansion_01')) && q.z > -4.6 && q.z < 4.6 && (isExp(q) ? q.x > -13.6 : q.x > -5.6 && q.x < 5.6);
+      // alanın kenarından dışa doğru halkalar halinde ara; önce kameraya bakan (güney) yönler
+      const around = [];
+      for (let d = 0.6; d <= 4; d += 0.2) for (let k = 0; k < 16; k++) {
+        const a = Math.PI / 2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 8;
+        around.push({ x: target.x + Math.cos(a) * (target.hw + d), z: target.z + Math.sin(a) * (target.hd + d) });
+      }
+      p = around.find(free) || { x: 3, z: 2.5 };
+    }
+    s.player.x = p.x; s.player.z = p.z;
+    const save = serialize(s);
+    save.test = { target: targetId, name: target.name, includeTarget: !!opts.includeTarget };
+    return save;
+  }
+
+  setTables(DEFAULT_TABLES);
+  recomputeDerived();
+  const DEFAULT_LAYOUT = getLayout();
+  // Oyunun dağıtılan varsayılan ayarı (admin'den dışa aktarılan metin): uygulanır ve "Varsayılana dön" artık buna döner
+  function setDefaults(L) {
+    applyLayout(L);
+    const d = getLayout();
+    for (const k in DEFAULT_LAYOUT) delete DEFAULT_LAYOUT[k];
+    Object.assign(DEFAULT_LAYOUT, d);
+  }
+  const api = {
+    CONFIG, UNLOCKS, UNLOCK_BY_ID, TABLES, SEATS, TABLE_SIZE, PILE, PADS, STATIONS, GRILLS, SLOTS, SLOT_FACE, EXITS, HALL, STAFF_SPOTS,
+    dependsOn, findCycle, WALLS, DOOR_HALF, EXP_ROOM, START_POS, allWalls, boxOf, isExp,
+    createGame, serialize, step, getTask, zoneState, getLayout, applyLayout, resetActors, DEFAULT_LAYOUT,
+    setDefaults, fryTime, testSave, setRole, moveRole, roleCounts, fryerCap, bufferCap, queueCap, carryCap, cookTime, staffSpeed, hypeBoost, costOf, lvl, maxLevel, maxed, done, prereqsMet,
+    front, onPad, inZone, needs, waitingDiners, invTotal
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Game = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+window.Game.setDefaults({"version":2,"slots":[[2.8,-1.2],[2.9,-0.3],[3,0.5],[3.05,1.25],[3.1,2.05],[3.15,2.85],[3.2,3.6],[2.85,4.35],[2.05,4.2],[1.15,4],[0.4,4.4]],"exits":[{"x":2.15,"z":-1},{"x":-0.5,"z":4.75}],"hall":[{"x":-3.5,"z":4},{"x":-3.5,"z":0.4},{"x":-6,"z":0.4},{"x":-7.2,"z":0.4}],"stations":{"grill":{"x":-0.75,"z":-4.35,"w":2.4,"d":1,"rot":0},"grill2":{"x":-3.85,"z":-4.35,"w":2.4,"d":1,"rot":0},"shelf":{"x":1.95,"z":-4.35,"w":1.4,"d":1,"rot":0},"counter":{"x":3.95,"z":-0.9,"w":2.4,"d":0.8,"rot":90},"fryer":{"x":5.15,"z":-4.35,"w":1.4,"d":1,"rot":0}},"pads":{"cook":{"x":-0.9,"z":-3.15,"r":0.75},"cook2":{"x":-3.85,"z":-3.15,"r":0.75},"pickup":{"x":2.05,"z":-3.2,"r":0.75},"serve":{"x":5.15,"z":-1.2,"r":0.75},"fryer":{"x":5.1,"z":-3.15,"r":0.7}},"pile":{"x":5.1,"z":0.5,"r":0.6},"staff":{"garconIdle":{"x":0.3,"z":-1.6},"cook":{"x":-0.85,"z":-3.5},"cook2":{"x":-3.85,"z":-3.5},"waiterIdle":{"x":5.35,"z":-2.4},"waiterServe":{"x":4.9,"z":-1.35},"waiterPickup":{"x":2.35,"z":-3.5},"friesPickup":{"x":5.15,"z":-3.55}},"tables":[{"x":-2.05,"z":-1.75,"cost":300,"reveal":0},{"x":-2.05,"z":0,"cost":350,"reveal":0},{"x":-2.05,"z":1.85,"cost":450,"reveal":0},{"x":-2.1,"z":3.55,"cost":500,"reveal":0},{"x":-4.55,"z":3.5,"cost":550,"reveal":0},{"x":-7.65,"z":-4,"cost":600,"reveal":0},{"x":-10.1,"z":-3.95,"cost":650,"reveal":0},{"x":-12.5,"z":-3.9,"cost":700,"reveal":0},{"x":-12.5,"z":-2.1,"cost":750,"reveal":0},{"x":-12.45,"z":1.75,"cost":800,"reveal":0},{"x":-12.45,"z":3.65,"cost":850,"reveal":0},{"x":-9.9,"z":3.7,"cost":900,"reveal":0},{"x":-7.4,"z":3.75,"cost":950,"reveal":0},{"x":-7.4,"z":1.75,"cost":1000,"reveal":0},{"x":-9.9,"z":1.75,"cost":1050,"reveal":0},{"x":-10.05,"z":-2.05,"cost":1100,"reveal":0},{"x":-7.5,"z":-2.1,"cost":1150,"reveal":0},{"x":-4.65,"z":1.7,"cost":1200,"reveal":100},{"x":-4.7,"z":-0.1,"cost":1250,"reveal":200},{"x":-4.7,"z":-1.75,"cost":1300,"reveal":300},{"x":-12.55,"z":-0.2,"cost":1350,"reveal":400},{"x":-10.05,"z":-0.2,"cost":1400,"reveal":500},{"x":-7.45,"z":-0.2,"cost":1450,"reveal":600}],"unlocks":{"shop_01":{"x":0,"z":7,"cost":200,"reveal":0},"grill_01":{"x":0.1,"z":3.55,"cost":250,"reveal":0},"waiter_01":{"x":4.75,"z":2.1,"cost":350,"reveal":0},"cook_01":{"x":0.65,"z":-3.1,"cost":550,"reveal":0},"grill_buffer_02":{"x":5.05,"z":-3.15,"cost":400,"reveal":0},"queue_02":{"x":1.75,"z":1.8,"cost":400,"reveal":0},"garcon":{"x":0.2,"z":-0.15,"cost":500,"reveal":0},"grill_02":{"x":-2.35,"z":-3.2,"cost":700,"reveal":0},"cook_02":{"x":0.65,"z":-3,"cost":650,"reveal":0},"fryer":{"x":3.55,"z":-4.2,"cost":1000,"reveal":0},"expansion_01":{"x":-4.7,"z":-0.1,"cost":2000,"reveal":1000},"cook_speed":{"x":2.15,"z":-1.5,"cost":500,"levels":5,"reveal":0},"staff_speed":{"x":2.2,"z":0.05,"cost":500,"levels":4,"reveal":0},"fryer_speed":{"x":3.55,"z":-3.25,"cost":400,"levels":4,"reveal":0},"fryer_cap":{"x":3.5,"z":-4.2,"cost":450,"levels":5,"reveal":0},"carry":{"x":4.8,"z":3.85,"cost":300,"levels":3,"reveal":0}},"pre":{"queue_02":["cook_01"],"fryer":["grill_02","grill_buffer_02"],"expansion_01":["table_05","fryer","grill_buffer_02"],"cook_speed":["expansion_01"],"staff_speed":["expansion_01"],"fryer_speed":["fryer","fryer_cap"],"fryer_cap":["fryer"],"table_01":["cook_01"],"table_21":["table_20","cook_speed","staff_speed"]},"config":{"startMoney":500,"saleIncome":25,"dineIncome":35,"friesIncome":15,"cookTime":3,"fryTime":3,"fryerCap":4,"fryerCapStep":4,"friesChance":0.4,"carryCap":3,"maxCarry":6,"staffCarry":2,"serveTime":0.5,"patience":30,"playerSpeed":4,"stopSpeed":0.2,"stopDelay":0.25,"payRate":250,"payMaxSeconds":3,"staffSpeed":3,"customerSpeed":2.2,"pickupInterval":0.15,"playerRadius":0.35,"bufferCap":[5,10],"queueCap":[6,11],"spawnInterval":[4,3],"eatTime":10,"dineSpawnInterval":5,"collectInterval":0.05,"hypeFast":0.05,"hypeSlow":0.08,"hypeLost":0.5,"hypeDecay":0.005,"hypeMaxBoost":2,"hypeTaskClear":0.5,"levelCostMult":1.6,"cookSpeedStep":0.2,"staffSpeedStep":0.15,"fryerSpeedStep":0.2,"bossCookBoost":2,"taskCostScale":4000}});
+
+</script>
+<script>
+{
+const T = THREE, G = window.Game, C = G.CONFIG;
+// Test modu (#test): admin'in "Buradan test et" düğmesi ayrı bir kayıt hazırlar; gerçek kayda dokunulmaz
+const TEST_MODE = location.hash === '#test';
+const TEST_KEY = 'kofte_tycoon_test_v1';
+const SAVE_KEY = TEST_MODE ? TEST_KEY : 'kofte_tycoon_save_v1';
+addEventListener('hashchange', () => location.reload());
+const $ = id => document.getElementById(id);
+
+// ---------- Kayıt ----------
+function loadSave() {
+  for (const k of TEST_MODE ? [TEST_KEY, TEST_KEY + '_start'] : [SAVE_KEY, SAVE_KEY + '_bak']) {
+    try { const raw = localStorage.getItem(k); if (raw) { const d = JSON.parse(raw); if (d && d.schemaVersion >= 1 && d.schemaVersion <= 3) return d; } } catch (e) {}
+  }
+  return null;
+}
+function writeSave() {
+  try {
+    const prev = localStorage.getItem(SAVE_KEY);
+    if (prev) localStorage.setItem(SAVE_KEY + '_bak', prev);
+    const out = G.serialize(S); if (TEST_MODE && testInfo) out.test = testInfo;
+    localStorage.setItem(SAVE_KEY, JSON.stringify(out));
+  } catch (e) {}
+  S.dirty = false;
+}
+function clearSave() { try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SAVE_KEY + '_bak'); } catch (e) {} }
+
+// Admin ekranında yapılan yerleşim/sayı ayarları
+const LAYOUT_KEY = 'kofte_tycoon_layout_v2';
+function loadLayout() { try { const r = localStorage.getItem(LAYOUT_KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+G.applyLayout(loadLayout());
+let save = loadSave();
+const testInfo = TEST_MODE && save && save.test ? save.test : null;
+let S = G.createGame(save);
+window.__game = () => S;
+
+// ---------- Sahne ----------
+const canvas = $('c');
+const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+// Telefonda daha hafif: çözünürlük ve gölge haritası küçülür
+const IS_TOUCH = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+if (IS_TOUCH) document.body.classList.add('touch');
+renderer.setPixelRatio(Math.min(devicePixelRatio, IS_TOUCH ? 1.5 : 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+const scene = new T.Scene();
+scene.background = new T.Color('#f1d9ae');
+const camera = new T.PerspectiveCamera(38, 1, 0.1, 250);
+scene.add(new T.HemisphereLight(0xfff4e0, 0xa98560, 0.72));
+const sun = new T.DirectionalLight(0xffffff, 0.72);
+sun.position.set(14, 30, 18); sun.castShadow = true;
+sun.shadow.mapSize.set(IS_TOUCH ? 1024 : 2048, IS_TOUCH ? 1024 : 2048);
+Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 90 });
+sun.shadow.bias = -0.0008;
+scene.add(sun);
+
+const matCache = {};
+const M = (c, opt) => { const k = c + (opt ? JSON.stringify(opt) : ''); return matCache[k] || (matCache[k] = new T.MeshLambertMaterial(Object.assign({ color: c }, opt))); };
+function box(w, h, d, color, x, y, z, parent) {
+  const m = new T.Mesh(new T.BoxGeometry(w, h, d), M(color));
+  m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; (parent || scene).add(m); return m;
+}
+function cyl(r, h, color, x, y, z, parent, seg = 20) {
+  const m = new T.Mesh(new T.CylinderGeometry(r, r, h, seg), M(color));
+  m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; (parent || scene).add(m); return m;
+}
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new T.CanvasTexture(c); t.anisotropy = 4; return t;
+}
+function flat(w, d, mat, x, z, y = 0.01) {
+  const m = new T.Mesh(new T.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); return m;
+}
+const FONT = "'Baloo 2', system-ui, sans-serif";
+const FRIES_SVG = '<svg viewBox="0 0 24 24"><path d="M7 4l1 7M10 3v8M13 3.5v7.5M16 4l-1 7" stroke="#ffd34d" stroke-width="2" stroke-linecap="round"/><path d="M5 10h14l-2 11H7z" fill="#e2463b"/><path d="M9 14q3 3 6 0" stroke="#fff" stroke-width="1.4" fill="none"/></svg>';
+function orderHTML(c) {
+  const items = []; for (const k of ['burger', 'fries']) for (let i = 0; i < c.order[k]; i++) items.push([k, i < c.got[k]]);
+  return '<div>' + items.map(([k, got]) => `<span class="oi${got ? ' got' : ''}">${k === 'burger' ? BURGER_ICON : FRIES_SVG}</span>`).join('') + '</div><i></i>';
+}
+const BURGER_SVG = '<div><svg viewBox="0 0 24 24"><path d="M3 11a9 7 0 0 1 18 0z" fill="#e8a54e"/><circle cx="9" cy="7" r=".7" fill="#fff3d0"/><circle cx="13" cy="6" r=".7" fill="#fff3d0"/><circle cx="15.5" cy="8.5" r=".7" fill="#fff3d0"/><path d="M2.5 12.2h19l-2 1.6-2-1-2 1-2-1-2 1-2-1-2 1-2-1z" fill="#6cbf45"/><rect x="3" y="13.4" width="18" height="3.2" rx="1.6" fill="#6b3418"/><path d="M4 16.4h16l-3 2.2z" fill="#ffcf3a"/><rect x="3.5" y="17.2" width="17" height="3.3" rx="1.6" fill="#e0a04f"/></svg></div>';
+const BURGER_ICON = BURGER_SVG.slice(5, -6);
+
+// Zemin, yol, çim
+flat(160, 160, M('#d9cdb8'), 0, 3, 0);
+flat(60, 4.2, M('#5d6068'), 0, 13.6, 0.005);
+for (let x = -28; x < 30; x += 3) flat(1.4, 0.18, M('#f3e9cf'), x, 13.6, 0.008);
+flat(60, 0.35, M('#bdb2a0'), 0, 11.35, 0.007);
+flat(7, 5.6, M('#9cc96b'), -10.2, 8.2, 0.006);
+flat(7, 5.6, M('#9cc96b'), 10.2, 8.2, 0.006);
+const floorTex = canvasTex(256, 256, (g) => { g.fillStyle = '#f4dfb6'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#e9c993'; g.fillRect(0, 0, 128, 128); g.fillRect(128, 128, 128, 128); });
+floorTex.wrapS = floorTex.wrapT = T.RepeatWrapping; floorTex.repeat.set(6, 5);
+flat(12, 10, new T.MeshLambertMaterial({ map: floorTex }), 0, 0, 0.01);
+flat(2, 0.6, M('#b5452f'), 0, 5.6, 0.012); // paspas
+
+// Duvarlar
+const WALL = '#e8a95b', WALL_TOP = '#b9653a';
+box(12.3, 2.6, 0.3, WALL, 0, 1.3, -5);
+box(0.3, 2.6, 10.3, WALL, 6, 1.3, 0);
+box(5.15, 0.75, 0.3, WALL, -3.575, 0.375, 5);
+box(5.15, 0.75, 0.3, WALL, 3.575, 0.375, 5);
+box(12.4, 0.12, 0.42, WALL_TOP, 0, 2.66, -5);
+box(0.42, 0.12, 10.4, WALL_TOP, 6, 2.66, 0);
+box(5.2, 0.1, 0.42, WALL_TOP, -3.575, 0.8, 5); box(5.2, 0.1, 0.42, WALL_TOP, 3.575, 0.8, 5);
+// Sol duvar: genişleme alınınca geçit açılır
+const leftWallGroup = new T.Group(); scene.add(leftWallGroup);
+function buildLeftWall(expanded) {
+  while (leftWallGroup.children.length) leftWallGroup.remove(leftWallGroup.children[0]);
+  const dz = G.HALL[2].z, h = G.DOOR_HALF;
+  const segs = expanded ? [[-5.15, dz - h], [dz + h, 5.15]] : [[-5.15, 5.15]];
+  for (const [a, b] of segs) if (b - a > 0.05) { box(0.3, 2.6, b - a, WALL, -6, 1.3, (a + b) / 2, leftWallGroup); box(0.42, 0.12, b - a + 0.1, WALL_TOP, -6, 2.66, (a + b) / 2, leftWallGroup); }
+}
+// Genişleme salonu (x: -14 … -6)
+const expRoom = new T.Group(); expRoom.visible = false; scene.add(expRoom);
+{
+  const tex2 = canvasTex(256, 256, (g) => { g.fillStyle = '#efe6cf'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#ddd0ae'; g.fillRect(0, 0, 128, 128); g.fillRect(128, 128, 128, 128); });
+  tex2.wrapS = tex2.wrapT = T.RepeatWrapping; tex2.repeat.set(4, 5);
+  const fl = new T.Mesh(new T.PlaneGeometry(8, 10), new T.MeshLambertMaterial({ map: tex2 })); fl.rotation.x = -Math.PI / 2; fl.position.set(-10, 0.011, 0); fl.receiveShadow = true; expRoom.add(fl);
+  box(8.3, 2.6, 0.3, WALL, -10, 1.3, -5, expRoom); box(0.3, 2.6, 10.3, WALL, -14, 1.3, 0, expRoom); box(8.3, 0.75, 0.3, WALL, -10, 0.375, 5, expRoom);
+  box(8.4, 0.12, 0.42, WALL_TOP, -10, 2.66, -5, expRoom); box(0.42, 0.12, 10.4, WALL_TOP, -14, 2.66, 0, expRoom); box(8.4, 0.1, 0.42, WALL_TOP, -10, 0.8, 5, expRoom);
+  for (const [x, z] of [[-13.4, -4.4], [-13.4, 4.4], [-6.6, -4.4]]) { box(0.5, 0.4, 0.5, '#b9653a', x, 0.2, z, expRoom); const b = new T.Mesh(new T.SphereGeometry(0.34, 10, 8), M('#5e9e43')); b.position.set(x, 0.62, z); b.castShadow = true; expRoom.add(b); }
+  for (const x of [-12, -8]) { const w = box(1.6, 0.9, 0.05, '#9fd3e6', x, 1.6, -4.83, expRoom); }
+}
+const signGroup = new T.Group(); scene.add(signGroup);
+const signFadeMat = new T.MeshLambertMaterial({ color: WALL_TOP, transparent: true });
+for (const x of [-1.15, 1.15]) { const m = new T.Mesh(new T.BoxGeometry(0.3, 3.1, 0.34), signFadeMat); m.position.set(x, 1.55, 5); m.castShadow = true; signGroup.add(m); }
+// Tabela
+const drawSign = (g, w, h) => {
+  g.fillStyle = '#e2463b'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff3d6'; g.fillRect(10, 10, w - 20, h - 20);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; let fs = 92; g.font = `800 ${fs}px ${FONT}`;
+  while (g.measureText('SAMUEL BURGER').width > w - 70 && fs > 30) { fs -= 2; g.font = `800 ${fs}px ${FONT}`; }
+  g.fillStyle = '#e2463b'; g.fillText('SAMUEL BURGER', w / 2, h / 2 + 6);
+};
+const signTex = canvasTex(768, 160, drawSign);
+const signRed = new T.MeshLambertMaterial({ color: '#e2463b', transparent: true }), signFace = new T.MeshLambertMaterial({ map: signTex, transparent: true });
+const sign = new T.Mesh(new T.BoxGeometry(3.8, 0.8, 0.18), [signRed, signRed, signRed, signRed, signFace, signRed]);
+sign.position.set(0, 3.35, 5.05); sign.castShadow = true; signGroup.add(sign);
+// Dükkânın önündeki ayaklı tabela
+const standSign = new T.Group(); standSign.position.set(4.0, 0, 6.55); scene.add(standSign);
+for (const x of [-1.05, 1.05]) { const pole = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 1.5, 10), M('#4a3a2e')); pole.position.set(x, 0.75, 0); pole.castShadow = true; standSign.add(pole); }
+const standBoard = new T.Mesh(new T.BoxGeometry(2.5, 0.62, 0.1), [M('#e2463b'), M('#e2463b'), M('#e2463b'), M('#e2463b'), new T.MeshLambertMaterial({ map: signTex }), M('#e2463b')]);
+standBoard.position.set(0, 1.5, 0); standBoard.rotation.x = -0.55; standBoard.castShadow = true; standSign.add(standBoard);
+let signAlpha = 1;
+// Menü panosu (arka duvar)
+const menuTex = canvasTex(256, 160, (g, w, h) => {
+  g.fillStyle = '#2e2a26'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2b52e'; g.font = `800 34px ${FONT}`; g.textAlign = 'center'; g.fillText('MENÜ', w / 2, 44);
+  g.fillStyle = '#fff3d6'; g.font = `700 21px ${FONT}`; g.fillText('Hamburger  25 ₺', w / 2, 80); g.fillText('Masada  35 ₺', w / 2, 108); g.fillText('+ Patates  15 ₺', w / 2, 136);
+});
+const menuMesh = new T.Mesh(new T.PlaneGeometry(1.4, 0.9), new T.MeshLambertMaterial({ map: menuTex }));
+menuMesh.position.set(-2.97, 1.75, -4.84); scene.add(menuMesh);
+// Kepenk ve çatı (dükkân açılınca kalkar)
+const shutterTex = canvasTex(64, 128, (g, w, h) => { g.fillStyle = '#9aa1a8'; g.fillRect(0, 0, w, h); g.fillStyle = '#7d848b'; for (let y = 0; y < h; y += 10) g.fillRect(0, y, w, 3); });
+const shutter = new T.Mesh(new T.BoxGeometry(2.0, 2.4, 0.12), new T.MeshLambertMaterial({ map: shutterTex }));
+shutter.position.set(0, 1.2, 5); shutter.castShadow = true; scene.add(shutter);
+const roofMat = new T.MeshLambertMaterial({ color: '#c8643c', transparent: true, opacity: 1 });
+const roof = new T.Mesh(new T.BoxGeometry(12.6, 0.25, 10.6), roofMat); roof.position.set(0, 2.85, 0); roof.castShadow = true; scene.add(roof);
+for (let i = -5; i <= 5; i++) { const r = new T.Mesh(new T.BoxGeometry(0.08, 0.05, 10.6), M('#a8502e', { transparent: true })); r.position.set(i * 1.15, 3.0, 0); roof.add(r); r.position.y = 0.15; }
+// Ağaçlar, saksılar
+function tree(x, z, s = 1) { cyl(0.12 * s, 0.9 * s, '#8a5a34', x, 0.45 * s, z); const t = new T.Mesh(new T.SphereGeometry(0.7 * s, 12, 10), M('#6fae4b')); t.position.set(x, 1.3 * s, z); t.castShadow = true; scene.add(t); }
+tree(-9, 7, 1.1); tree(-11.5, 9.5, 0.9); tree(9.3, 6.8, 1); tree(11.6, 9.4, 1.2); tree(-15.6, -3, 1.2); tree(8.5, -2, 1); tree(-16, 2, 0.9); tree(9, 2.5, 1.1);
+for (const x of [-2.2, 2.2]) { box(0.6, 0.45, 0.6, '#b9653a', x, 0.225, 6.2); const b = new T.Mesh(new T.SphereGeometry(0.36, 10, 8), M('#5e9e43')); b.position.set(x, 0.6, 6.2); b.castShadow = true; scene.add(b); }
+
+// ---------- Ekipman ----------
+const pop = []; // açılış animasyonları
+function hidden(g) { g.visible = false; scene.add(g); return g; }
+const ST = G.STATIONS;
+const pattyGeo = new T.CylinderGeometry(0.17, 0.17, 0.08, 16);
+// Hamburger (elde taşınan ve masada yenen ürün)
+const bunBotGeo = new T.CylinderGeometry(0.18, 0.16, 0.06, 16), burgerPattyGeo = new T.CylinderGeometry(0.185, 0.185, 0.05, 16);
+const cheeseGeo = new T.BoxGeometry(0.3, 0.015, 0.3), lettuceGeo = new T.CylinderGeometry(0.2, 0.2, 0.02, 12);
+const bunTopGeo = new T.SphereGeometry(0.18, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+function burger() {
+  const g = new T.Group();
+  const add = (geo, col, y) => { const m = new T.Mesh(geo, M(col)); m.position.y = y; m.castShadow = true; g.add(m); return m; };
+  add(bunBotGeo, '#e0a04f', 0.03); add(burgerPattyGeo, '#6b3418', 0.085); add(cheeseGeo, '#ffcf3a', 0.115).rotation.y = 0.4;
+  add(lettuceGeo, '#6cbf45', 0.13); const top = add(bunTopGeo, '#e8a54e', 0.14); top.scale.y = 0.75;
+  for (let i = 0; i < 5; i++) { const s = new T.Mesh(new T.SphereGeometry(0.012, 4, 3), M('#fff3d0')); s.position.set(Math.cos(i * 1.3) * 0.09, 0.26, Math.sin(i * 1.3) * 0.09); g.add(s); }
+  return g;
+}
+const pattyMat = M('#7b3f1e'), pattyRaw = M('#b4624a');
+function makeGrill(key) {
+  const g = hidden(new T.Group()); g.position.set(ST[key].x, 0, ST[key].z);
+  box(2.4, 0.85, 1.0, '#4d5560', 0, 0.425, 0, g); box(2.2, 0.06, 0.8, '#232428', 0, 0.88, 0, g);
+  const glow = new T.Mesh(new T.BoxGeometry(2.1, 0.03, 0.05), new T.MeshBasicMaterial({ color: '#ff7a2f' })); glow.position.set(0, 0.92, 0.32); g.add(glow);
+  for (let i = -3; i <= 3; i++) box(0.03, 0.03, 0.75, '#6a6d73', i * 0.3, 0.925, 0, g);
+  box(2.6, 0.9, 0.08, '#d8e4e8', 0, 1.35, -0.46, g); // fayans
+  const patties = [-0.6, 0, 0.6].map(x => { const p = new T.Mesh(pattyGeo, pattyRaw); p.position.set(x, 0.95, 0.02); p.castShadow = true; g.add(p); return p; });
+  return { g, glow, patties };
+}
+const grills = { grill: makeGrill('grill'), grill2: makeGrill('grill2') };
+const grill = grills.grill.g;
+// Patates (karton + çubuklar)
+const friesCartonMat = M('#e2463b'), friesStickMat = M('#ffd34d');
+function friesBox() {
+  const g = new T.Group();
+  const c = new T.Mesh(new T.CylinderGeometry(0.15, 0.11, 0.2, 4, 1), friesCartonMat); c.rotation.y = Math.PI / 4; c.position.y = 0.1; c.castShadow = true; g.add(c);
+  for (let i = 0; i < 7; i++) { const st = new T.Mesh(new T.BoxGeometry(0.035, 0.16, 0.035), friesStickMat); st.position.set(((i * 37) % 5 - 2) * 0.035, 0.24 + (i % 3) * 0.02, ((i * 53) % 3 - 1) * 0.04); st.rotation.z = ((i % 3) - 1) * 0.15; g.add(st); }
+  return g;
+}
+// Fritöz
+const fryerG = hidden(new T.Group()); fryerG.position.set(ST.fryer.x, 0, ST.fryer.z);
+box(1.4, 0.85, 1.0, '#9aa4ad', 0, 0.425, 0, fryerG); box(1.5, 0.05, 1.05, '#c9d1d6', 0, 0.87, 0, fryerG);
+const oil = [-0.33, 0.33].map(x => { const m = new T.Mesh(new T.BoxGeometry(0.5, 0.02, 0.5), new T.MeshBasicMaterial({ color: '#f2b52e' })); m.position.set(x, 0.89, -0.15); fryerG.add(m); return m; });
+for (const x of [-0.33, 0.33]) { box(0.42, 0.12, 0.42, '#3b3f4a', x, 0.98, -0.15, fryerG); box(0.04, 0.04, 0.35, '#2e2a26', x, 1.06, 0.2, fryerG); }
+box(2.0 * 0.65, 0.9, 0.08, '#d8e4e8', 0, 1.35, -0.46, fryerG);
+box(1.2, 0.03, 0.35, '#cfd6da', 0, 0.9, 0.3, fryerG);
+const fryerStack = []; for (let i = 0; i < 15; i++) { const f = friesBox(); f.scale.setScalar(0.62); f.position.set(-0.48 + (i % 5) * 0.24, 0.91 + Math.floor(i / 5) * 0.21, 0.3); f.visible = false; fryerG.add(f); fryerStack.push(f); }
+const shelf = hidden(new T.Group());
+shelf.position.set(ST.shelf.x, 0, ST.shelf.z);
+box(1.4, 0.85, 1.0, '#c47a3c', 0, 0.425, 0, shelf); box(1.5, 0.06, 1.05, '#e9c08a', 0, 0.87, 0, shelf);
+box(1.2, 0.03, 0.7, '#cfd6da', 0, 0.91, 0.05, shelf);
+const shelfStack = []; for (let i = 0; i < 10; i++) { const p = new T.Mesh(pattyGeo, pattyMat); p.castShadow = true; p.position.set(i < 5 ? -0.27 : 0.27, 0.97 + (i % 5) * 0.09, 0.05); p.visible = false; shelf.add(p); shelfStack.push(p); }
+const counter = hidden(new T.Group());
+counter.position.set(ST.counter.x, 0, ST.counter.z);
+box(2.4, 0.95, 0.8, '#d9483b', 0, 0.475, 0, counter); box(2.55, 0.07, 0.92, '#e9c08a', 0, 0.98, 0, counter);
+box(0.45, 0.3, 0.35, '#2e2a26', -0.55, 1.16, -0.1, counter); box(0.35, 0.12, 0.05, '#7fd1a0', -0.55, 1.33, -0.29, counter);
+const shelfExt = hidden(new T.Group()); shelfExt.position.set(ST.shelf.x, 0, ST.shelf.z); box(1.55, 0.1, 1.1, '#f2b52e', 0, 0.83, 0, shelfExt);
+// Kuyruk işaretleri
+const markTex = canvasTex(64, 64, (g) => { g.strokeStyle = '#a0603a'; g.lineWidth = 5; g.setLineDash([8, 6]); g.beginPath(); g.arc(32, 32, 26, 0, 7); g.stroke(); });
+const markMat = new T.MeshBasicMaterial({ map: markTex, transparent: true, depthWrite: false });
+const queueMarks = []; for (let i = 0; i < 20; i++) { const m = new T.Mesh(new T.PlaneGeometry(0.7, 0.7), markMat); m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); queueMarks.push(m); }
+// İstasyon pedleri
+function padMesh(pad, label) {
+  const tex = canvasTex(256, 256, (g, w) => {
+    g.strokeStyle = '#2f8a3f'; g.lineWidth = 12; g.setLineDash([26, 16]); g.beginPath(); g.arc(128, 128, 112, 0, 7); g.stroke();
+    g.fillStyle = 'rgba(126,211,127,.28)'; g.beginPath(); g.arc(128, 128, 104, 0, 7); g.fill();
+    g.fillStyle = '#2b5f33'; g.font = `800 40px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, w / 2, 132);
+  });
+  const m = new T.Mesh(new T.PlaneGeometry(pad.r * 2, pad.r * 2), new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.set(pad.x, 0.02, pad.z); m.visible = false; scene.add(m); m.userData.tex = tex; return m;
+}
+const pads = { cook: padMesh(G.PADS.cook, 'PİŞİR'), cook2: padMesh(G.PADS.cook2, 'PİŞİR'), pickup: padMesh(G.PADS.pickup, 'AL'), serve: padMesh(G.PADS.serve, 'SERVİS'), fryer: padMesh(G.PADS.fryer, 'PATATES') };
+// Masalar ve sandalyeler
+const tableGroups = {}, seatFood = [];
+function tableGroup(id) {
+  if (tableGroups[id]) return tableGroups[id];
+  const tb = G.UNLOCK_BY_ID[id];
+  const g = hidden(new T.Group()); g.position.set(tb.x, 0, tb.z); tableGroups[id] = g;
+  box(G.TABLE_SIZE.w, 0.08, G.TABLE_SIZE.d, '#e2463b', 0, 0.76, 0, g); box(G.TABLE_SIZE.w + 0.06, 0.03, G.TABLE_SIZE.d + 0.06, '#f6efe2', 0, 0.81, 0, g);
+  cyl(0.07, 0.72, '#5b4636', 0, 0.36, 0, g, 10); cyl(0.3, 0.04, '#5b4636', 0, 0.02, 0, g);
+  for (const side of [-1, 1]) {
+    const c = new T.Group(); c.position.set(side * 0.8, 0, 0); g.add(c);
+    box(0.46, 0.07, 0.46, '#c47a3c', 0, 0.45, 0, c); box(0.07, 0.5, 0.46, '#c47a3c', side * 0.2, 0.72, 0, c);
+    for (const [lx, lz] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) box(0.05, 0.42, 0.05, '#7a4a28', lx, 0.21, lz, c);
+  }
+  return g;
+}
+// Masada yenen hamburger ve patates (koltuk başına)
+function seatMeal(i) {
+  if (!seatFood[i]) {
+    const grp = new T.Group(); scene.add(grp); grp.visible = false;
+    cyl(0.24, 0.02, '#ffffff', 0, 0.82, 0, grp); const b = burger(); b.position.y = 0.83; grp.add(b);
+    const f = friesBox(); f.scale.setScalar(0.7); f.position.set(0, 0.83, -0.28); grp.add(f); grp.userData.fries = f;
+    seatFood[i] = grp;
+  }
+  const st = G.SEATS[i], tb = G.UNLOCK_BY_ID[st.table];
+  if (tb) seatFood[i].position.set(tb.x + st.side * 0.28, 0, tb.z);
+  return seatFood[i];
+}
+// Kasanın yanındaki para yığını
+const P = G.PILE;
+const cashPad = padMesh({ x: P.x, z: P.z, r: P.r }, 'PARA');
+const cashGeo = new T.BoxGeometry(0.34, 0.07, 0.19), cashMat = M('#4fae5a'), bandMat = M('#e8f5d0');
+const cashBricks = [];
+for (let i = 0; i < 48; i++) {
+  const layer = Math.floor(i / 6), k = i % 6, col = k % 2, row = Math.floor(k / 2);
+  const m = new T.Mesh(cashGeo, cashMat); m.castShadow = true;
+  m.userData.o = [-0.18 + col * 0.36, -0.21 + row * 0.21];
+  m.position.set(P.x + m.userData.o[0], 0.04 + layer * 0.075, P.z + m.userData.o[1]); m.rotation.y = (i * 37 % 7 - 3) * 0.02;
+  const band = new T.Mesh(new T.BoxGeometry(0.06, 0.072, 0.195), bandMat); m.add(band);
+  m.visible = false; scene.add(m); cashBricks.push(m);
+}
+const SHOW_ON = { grill_01: [grill, shelf, counter, pads.cook, pads.pickup, pads.serve, cashPad], grill_buffer_02: [shelfExt], grill_02: [grills.grill2.g, pads.cook2], fryer: [fryerG, pads.fryer] };
+const showFor = id => (G.UNLOCK_BY_ID[id] && G.UNLOCK_BY_ID[id].table ? [tableGroup(id)] : SHOW_ON[id] || []);
+
+// ---------- Yatırım alanları ----------
+const zones = {};
+function zoneOf(u) {
+  if (zones[u.id] && zones[u.id].u === u) return zones[u.id];
+  if (zones[u.id]) scene.remove(zones[u.id].mesh);
+  const W = Math.round(256 * Math.max(1, u.hw / u.hd) / 8) * 8, H = 256;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const tex = new T.CanvasTexture(c); tex.anisotropy = 4;
+  const mesh = new T.Mesh(new T.PlaneGeometry(u.hw * 2, u.hd * 2), new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+  mesh.rotation.x = -Math.PI / 2; mesh.position.set(u.x, 0.025, u.z); scene.add(mesh);
+  return (zones[u.id] = { u, c, tex, mesh, key: '' });
+}
+function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function drawZone(z, paid, cost, afford, active, sub) {
+  const g = z.c.getContext('2d'), W = z.c.width, H = z.c.height, u = z.u;
+  g.clearRect(0, 0, W, H);
+  rr(g, 10, 10, W - 20, H - 20, 30); g.fillStyle = 'rgba(255,250,240,.9)'; g.fill();
+  g.save(); rr(g, 10, 10, W - 20, H - 20, 30); g.clip();
+  const ph = (H - 20) * paid / cost; g.fillStyle = '#7ed37f'; g.fillRect(10, H - 10 - ph, W - 20, ph); g.restore();
+  rr(g, 10, 10, W - 20, H - 20, 30); g.lineWidth = 9; g.setLineDash([24, 14]);
+  g.strokeStyle = afford ? '#2f8a3f' : '#6b5646'; g.stroke(); g.setLineDash([]);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#3a2a1a';
+  const nm = u.name.toLocaleUpperCase('tr'); let fs = 32; g.font = `800 ${fs}px ${FONT}`;
+  while (g.measureText(nm).width > W - 48 && fs > 16) { fs--; g.font = `800 ${fs}px ${FONT}`; }
+  g.fillText(nm, W / 2, sub ? 50 : 62);
+  if (sub) { g.font = `800 22px ${FONT}`; g.fillStyle = '#a0603a'; g.fillText(sub, W / 2, 84); g.fillStyle = '#3a2a1a'; }
+  const price = `${(cost - paid).toLocaleString('tr-TR')} ₺`; let ps = 64; g.font = `800 ${ps}px ${FONT}`;
+  while (g.measureText(price).width > W - 40 && ps > 30) { ps -= 2; g.font = `800 ${ps}px ${FONT}`; }
+  g.fillText(price, W / 2, 142);
+  g.font = `700 24px ${FONT}`; g.fillStyle = afford ? '#2f8a3f' : '#8a6a50';
+  g.fillText(active ? 'Ödeniyor…' : afford ? 'Üzerinde dur' : 'Para biriktir', W / 2, 203);
+  z.tex.needsUpdate = true;
+}
+
+// ---------- Karakterler ----------
+const SKIN = ['#f2c49b', '#d9a07a', '#a8714f', '#f5d3b5'];
+function person(shirt, skin, hat) {
+  const g = new T.Group(), parts = {};
+  const legs = [-0.11, 0.11].map(x => { const p = new T.Group(); p.position.set(x, 0.48, 0); g.add(p); const l = box(0.15, 0.48, 0.17, '#3b3f4a', 0, -0.24, 0, p); return p; });
+  const body = new T.Mesh(new T.CapsuleGeometry(0.25, 0.32, 4, 12), M(shirt)); body.position.y = 0.85; body.castShadow = true; g.add(body);
+  const head = new T.Mesh(new T.SphereGeometry(0.21, 16, 12), M(skin)); head.position.y = 1.4; head.castShadow = true; g.add(head);
+  const arms = [-0.33, 0.33].map(x => { const p = new T.Group(); p.position.set(x, 1.1, 0); g.add(p); box(0.11, 0.42, 0.13, shirt, 0, -0.2, 0, p); return p; });
+  if (hat === 'cap') { cyl(0.22, 0.1, '#2e2a26', 0, 1.56, 0, g); box(0.3, 0.04, 0.2, '#2e2a26', 0, 1.53, 0.16, g); }
+  if (hat === 'chef') { cyl(0.2, 0.32, '#ffffff', 0, 1.68, 0, g); const t = new T.Mesh(new T.SphereGeometry(0.25, 12, 8), M('#ffffff')); t.position.y = 1.86; g.add(t); }
+  if (hat === 'bow') box(0.2, 0.08, 0.06, '#2e2a26', 0, 1.15, 0.24, g);
+  const tray = new T.Group(); tray.position.set(0, 0.98, 0.42); g.add(tray);
+  cyl(0.27, 0.03, '#f4f4f4', 0, 0, 0, tray);
+  // 6 taşıma yuvası: her yuvada bir hamburger ya da bir patates gösterilir
+  const stack = [0, 1, 2, 3, 4, 5].map(i => { const b = burger(); b.position.y = 0.02 + i * 0.25; b.rotation.y = i * 0.7; tray.add(b); const f = friesBox(); f.position.y = 0.02 + i * 0.25; tray.add(f); return { b, f }; });
+  g.userData = { legs, arms, tray, stack, phase: Math.random() * 6 };
+  scene.add(g); return g;
+}
+function animPerson(g, moving, inv, dt, speed = 1, seated = false) {
+  const nb = inv ? inv.burger : 0, carry = inv ? inv.burger + inv.fries : 0;
+  const u = g.userData;
+  u.phase += dt * (moving ? 10 * speed : 0);
+  const sw = moving ? Math.sin(u.phase) * 0.6 : 0;
+  u.legs[0].rotation.x = seated ? -1.5 : sw; u.legs[1].rotation.x = seated ? -1.5 : -sw;
+  u.tray.visible = carry > 0;
+  u.stack.forEach((p, i) => { p.b.visible = i < nb; p.f.visible = i >= nb && i < carry; });
+  if (carry > 0) { u.arms[0].rotation.x = u.arms[1].rotation.x = -1.25; }
+  else { u.arms[0].rotation.x = -sw * 0.8; u.arms[1].rotation.x = sw * 0.8; }
+  g.position.y = moving ? Math.abs(Math.sin(u.phase)) * 0.05 : 0;
+}
+const player = person('#e2463b', SKIN[0], 'cap');
+const SHIRTS = ['#6aa9d8', '#8fbf6a', '#e7a1b0', '#f2c14e', '#9b8fd9', '#5fc2b5', '#e98a5c', '#7d8fa3', '#c9a27e', '#b5d36a', '#d77fb3'];
+const custMeshes = new Map(), staffMeshes = new Map(), custPool = [], staffSeen = new Set();
+function getCust(c) {
+  let m = custMeshes.get(c.id);
+  if (!m) {
+    m = custPool.pop() || person('#ffffff', SKIN[0]);
+    const shirt = SHIRTS[c.look % SHIRTS.length];
+    paint(m, shirt, SKIN[c.look % SKIN.length]);
+    m.visible = true; custMeshes.set(c.id, m);
+  }
+  return m;
+}
+function paint(m, shirt, skin) {
+  m.children.forEach(ch => {
+    if (ch.isMesh && ch.geometry.type === 'CapsuleGeometry') ch.material = M(shirt);
+    if (ch.isMesh && ch.geometry.type === 'SphereGeometry') ch.material = M(skin);
+  });
+  m.userData.arms.forEach(a => a.children[0].material = M(shirt));
+}
+
+// ---------- Efektler ----------
+// Uçan banknotlar (kasadaki desteyle aynı yeşil para); yavaş, yüksek yay çizer ki nereden nereye aktığı görünsün
+const BILL_FLIGHT = 0.8;
+const billGeo = new T.BoxGeometry(0.46, 0.02, 0.24), billMat = M('#4fae5a'), billBand = new T.BoxGeometry(0.09, 0.024, 0.245), billBandMat = M('#e8f5d0');
+const coins = []; for (let i = 0; i < 64; i++) { const c = new T.Mesh(billGeo, billMat); c.add(new T.Mesh(billBand, billBandMat)); c.castShadow = true; c.visible = false; scene.add(c); coins.push({ m: c, t: 1, from: new T.Vector3(), to: new T.Vector3(), spin: 0, arc: 1.6 }); }
+let lastPayFly = 0;
+function flyCoin(from, to) { const c = coins.find(c => c.t >= 1); if (!c) return; c.t = 0; c.from.copy(from); c.to.copy(to); c.spin = (Math.random() - 0.5) * 3; c.arc = 1.3 + Math.random() * 0.6; c.m.visible = true; }
+const confGeo = new T.BoxGeometry(0.1, 0.1, 0.04), confCols = ['#e2463b', '#f2b52e', '#3e9b4f', '#4f8fe0', '#ffffff'];
+const confetti = []; for (let i = 0; i < 60; i++) { const m = new T.Mesh(confGeo, new T.MeshBasicMaterial({ color: confCols[i % 5] })); m.visible = false; scene.add(m); confetti.push({ m, life: 0, v: new T.Vector3() }); }
+function burst(x, z) { let n = 0; for (const p of confetti) { if (p.life > 0 || n >= 28) continue; n++; p.life = 1.2; p.m.visible = true; p.m.position.set(x, 0.6, z); p.v.set((Math.random() - 0.5) * 5, 4 + Math.random() * 3, (Math.random() - 0.5) * 5); } }
+const smoke = []; for (let i = 0; i < 10; i++) { const m = new T.Mesh(new T.SphereGeometry(0.14, 8, 6), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.5, depthWrite: false })); m.visible = false; scene.add(m); smoke.push({ m, life: 0 }); }
+let smokeT = 0;
+const arrow = new T.Mesh(new T.ConeGeometry(0.26, 0.55, 4), new T.MeshLambertMaterial({ color: '#f2b52e', emissive: '#6a4300' })); arrow.rotation.x = Math.PI; scene.add(arrow);
+
+// ---------- Ses ----------
+let actx = null, soundOn = true, vibOn = true, lastTick = 0;
+function beep(freq, dur, type = 'sine', vol = 0.12, delay = 0) {
+  if (!soundOn || !actx) return;
+  const t = actx.currentTime + delay, o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+const sfx = {
+  tick() { const n = performance.now(); if (n - lastTick < 70) return; lastTick = n; beep(880, 0.05, 'square', 0.04); },
+  coin() { beep(988, 0.08, 'triangle', 0.12); beep(1319, 0.14, 'triangle', 0.12, 0.07); },
+  unlock() { [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.18, 'triangle', 0.12, i * 0.08)); },
+  pick() { beep(440, 0.05, 'sine', 0.08); },
+  bad() { beep(220, 0.25, 'sawtooth', 0.05); }
+};
+const vib = ms => { if (vibOn && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} };
+
+// ---------- HTML etiketleri ----------
+const labelsEl = $('labels'), labels = new Map(), floats = [];
+const v3 = new T.Vector3();
+function screen(x, y, z) { v3.set(x, y, z).project(camera); return [(v3.x + 1) / 2 * innerWidth, (1 - v3.y) / 2 * innerHeight, v3.z < 1]; }
+function label(key, cls) {
+  let e = labels.get(key);
+  if (!e) { e = document.createElement('div'); e.className = 'lb ' + cls; labelsEl.appendChild(e); labels.set(key, e); e._html = null; }
+  e._seen = true; return e;
+}
+function place(e, x, y, z) { const [sx, sy, vis] = screen(x, y, z); e.style.transform = `translate(${sx}px,${sy}px) translate(-50%,-100%)`; e.style.display = vis ? '' : 'none'; }
+function setHTML(e, h) { if (e._html !== h) { e.innerHTML = h; e._html = h; } }
+function floatText(text, x, z, bad, extra) { const e = document.createElement('div'); e.className = 'lb float' + (bad ? ' bad' : '') + (extra ? ' ' + extra : ''); e.textContent = text; labelsEl.appendChild(e); floats.push({ e, x, z, age: 0 }); }
+
+// ---------- Girdi ----------
+const keys = new Set(), joy = { on: false, id: null, ox: 0, oy: 0, x: 0, z: 0 };
+addEventListener('keydown', e => { if (e.key === 'Escape') { togglePause(); return; } keys.add(e.key.toLowerCase()); if (e.key.startsWith('Arrow')) e.preventDefault(); });
+addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+addEventListener('blur', () => keys.clear());
+const joyEl = $('joy'), knob = joyEl.firstElementChild;
+// Yakınlaştırma: tekerlek, +/- tuşları, iki parmakla kıstırma, ekran düğmeleri
+const ZMIN = 0.55, ZMAX = 1.8, ZOOM_KEY = 'kofte_tycoon_zoom';
+let zoom = 1; try { const z = parseFloat(localStorage.getItem(ZOOM_KEY)); if (z >= ZMIN && z <= ZMAX) zoom = z; } catch (e) {}
+let zoomNow = zoom, zoomSaveT = null;
+function setZoom(z) { zoom = Math.max(ZMIN, Math.min(ZMAX, z)); clearTimeout(zoomSaveT); zoomSaveT = setTimeout(() => { try { localStorage.setItem(ZOOM_KEY, String(zoom.toFixed(3))); } catch (e) {} }, 300); }
+canvas.addEventListener('wheel', e => { e.preventDefault(); if (!started) return; setZoom(zoom * Math.exp(e.deltaY * 0.0012)); }, { passive: false });
+addEventListener('keydown', e => { if (!started || paused) return; if (e.key === '+' || e.key === '=') setZoom(zoom / 1.12); if (e.key === '-' || e.key === '_') setZoom(zoom * 1.12); });
+$('zoomIn').onclick = () => setZoom(zoom / 1.2); $('zoomOut').onclick = () => setZoom(zoom * 1.2);
+const touches = new Map(); let pinch = null;
+const pinchDist = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+canvas.addEventListener('pointerdown', e => { touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (touches.size === 2) { endJoy({ pointerId: joy.id }); pinch = { d: pinchDist(), z: zoom }; } }, true);
+canvas.addEventListener('pointermove', e => { if (!touches.has(e.pointerId)) return; touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pinch && touches.size === 2) setZoom(pinch.z * pinch.d / pinchDist()); }, true);
+const dropTouch = e => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; };
+canvas.addEventListener('pointerup', dropTouch, true); canvas.addEventListener('pointercancel', dropTouch, true);
+canvas.addEventListener('pointerdown', e => { if (!started || paused || pinch || touches.size > 1) return; joy.on = true; joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; joy.x = joy.z = 0; joyEl.style.left = e.clientX + 'px'; joyEl.style.top = e.clientY + 'px'; joyEl.style.display = 'block'; knob.style.transform = ''; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => {
+  if (pinch || !joy.on || e.pointerId !== joy.id) return;
+  let dx = e.clientX - joy.ox, dy = e.clientY - joy.oy; const d = Math.hypot(dx, dy), R = 50;
+  if (d > R) { dx *= R / d; dy *= R / d; }
+  joy.x = dx / R; joy.z = dy / R; knob.style.transform = `translate(${dx}px,${dy}px)`;
+});
+function endJoy(e) { if (e.pointerId !== joy.id) return; joy.on = false; joy.x = joy.z = 0; joyEl.style.display = 'none'; }
+canvas.addEventListener('pointerup', endJoy); canvas.addEventListener('pointercancel', endJoy);
+function readInput() {
+  let x = 0, z = 0;
+  if (keys.has('a') || keys.has('arrowleft')) x -= 1; if (keys.has('d') || keys.has('arrowright')) x += 1;
+  if (keys.has('w') || keys.has('arrowup')) z -= 1; if (keys.has('s') || keys.has('arrowdown')) z += 1;
+  if (joy.on) { x += joy.x; z += joy.z; if (Math.hypot(joy.x, joy.z) < 0.15) { x -= joy.x; z -= joy.z; } }
+  return { x, z };
+}
+
+// ---------- Menüler ----------
+let started = false, paused = false, resetArm = false;
+if (save && !TEST_MODE) { $('playBtn').textContent = 'Devam et'; $('newBtn').hidden = false; }
+if (TEST_MODE) {
+  document.body.classList.add('testmode');
+  const nm = testInfo ? testInfo.name : null;
+  $('startOv').querySelector('h1').textContent = 'Test modu';
+  $('startOv').querySelector('p').textContent = nm ? `"${nm}" aşamasından başlıyorsun${testInfo.includeTarget ? ' (bu aşama alınmış)' : ''}. Gerçek oyun kaydına dokunulmaz.` : 'Hazır bir test bulunamadı; admin sayfasında Akış sekmesinden "Buradan test et" ile başlat.';
+  $('playBtn').textContent = 'Teste başla'; $('newBtn').hidden = !nm; $('newBtn').textContent = 'Testi baştan al';
+  $('resetBtn').textContent = 'Testi baştan başlat';
+  $('testBadge').hidden = false; $('testBadge').textContent = 'TEST' + (nm ? ' · ' + nm : '');
+}
+function restartTest() { try { const st = localStorage.getItem(TEST_KEY + '_start'); if (st) localStorage.setItem(TEST_KEY, st); } catch (e) {} location.reload(); }
+function ensureAudio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {} }
+function start() {
+  ensureAudio(); started = true; $('startOv').hidden = true; document.body.classList.add('playing');
+  // Telefonda tam ekran (desteklemeyen tarayıcıda sessizce geçilir)
+  if (IS_TOUCH && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+}
+$('playBtn').onclick = start;
+function newGame() { if (TEST_MODE) { restartTest(); return; } clearSave(); location.hash = ''; resetWorld(); }
+function togglePause(force) {
+  if (!started) return;
+  if (!$('teamOv').hidden) { openTeam(false); return; }
+  paused = force !== undefined ? force : !paused; $('pauseOv').hidden = !paused; resetArm = false; $('resetBtn').textContent = TEST_MODE ? 'Testi baştan başlat' : 'Yeni oyun';
+  keys.clear(); joy.on = false; joyEl.style.display = 'none';
+}
+$('pauseBtn').onclick = () => togglePause(true);
+// Ekip paneli
+function teamRefresh() {
+  const rc = G.roleCounts(S); $('teamQ').textContent = rc.queue; $('teamD').textContent = rc.dine;
+  $('toQueue').disabled = rc.dine === 0; $('toDine').disabled = rc.queue === 0;
+  $('teamNote').textContent = !G.TABLES.some(tb => G.done(S, tb.id)) && rc.dine ? 'Henüz masa yok; masalardaki garsonlar boş bekler.' : rc.queue === 0 ? 'Kasada kimse yok; kasaya sen servis yapmalısın.' : '';
+}
+function openTeam(open) {
+  if (!started) return;
+  $('teamOv').hidden = !open; paused = open; keys.clear(); joy.on = false; joyEl.style.display = 'none';
+  if (open) teamRefresh();
+}
+$('teamBtn').onclick = () => openTeam(true);
+$('teamClose').onclick = () => openTeam(false);
+$('toQueue').onclick = () => { G.moveRole(S, 'queue'); handleEvents(); teamRefresh(); writeSave(); };
+$('toDine').onclick = () => { G.moveRole(S, 'dine'); handleEvents(); teamRefresh(); writeSave(); };
+$('resumeBtn').onclick = () => togglePause(false);
+$('soundBtn').onclick = () => { soundOn = !soundOn; $('soundBtn').textContent = 'Ses: ' + (soundOn ? 'Açık' : 'Kapalı'); };
+$('vibBtn').onclick = () => { vibOn = !vibOn; $('vibBtn').textContent = 'Titreşim: ' + (vibOn ? 'Açık' : 'Kapalı'); };
+$('resetBtn').onclick = () => { if (!resetArm) { resetArm = true; $('resetBtn').textContent = 'Emin misin? Tekrar dokun'; return; } newGame(); togglePause(false); };
+$('newBtn').onclick = () => { if (TEST_MODE) { restartTest(); return; } newGame(); start(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) { writeSave(); if (started) togglePause(true); } });
+addEventListener('pagehide', writeSave);
+
+// ---------- Dünya durumunu sahneye uygula ----------
+function applyUnlockVisuals(animate) {
+  const opened = G.done(S, 'shop_01');
+  shutter.visible = !opened; roof.visible = !opened; roofMat.opacity = 1;
+  for (const id in SHOW_ON) for (const g of SHOW_ON[id]) { g.visible = G.done(S, id); g.scale.setScalar(1); }
+  for (const id in tableGroups) { const g = tableGroups[id]; g.visible = !!G.UNLOCK_BY_ID[id] && G.done(S, id); g.scale.setScalar(1); }
+  for (const tb of G.TABLES) if (G.done(S, tb.id)) tableGroup(tb.id).visible = true;
+  const exp = G.done(S, 'expansion_01'); expRoom.visible = exp; buildLeftWall(exp);
+}
+function resetWorld() {
+  S = G.createGame(null);
+  for (const m of custMeshes.values()) { m.visible = false; custPool.push(m); } custMeshes.clear();
+  for (const m of staffMeshes.values()) scene.remove(m); staffMeshes.clear();
+  for (const z of Object.values(zones)) z.key = '';
+  for (const f of floats) f.e.remove(); floats.length = 0;
+  applyUnlockVisuals(false); writeSave();
+}
+applyUnlockVisuals(false);
+
+function onUnlock(ev) {
+  const z = zones[ev.id]; burst(ev.x, ev.z); sfx.unlock(); vib(40);
+  for (const g of showFor(ev.id)) { g.visible = true; g.scale.setScalar(0.01); pop.push({ g, t: 0 }); }
+  if (ev.id === 'shop_01') { roofFade = 1; shutterUp = 1; }
+  if (ev.id === 'expansion_01') { expRoom.visible = true; buildLeftWall(true); burst(-6, G.HALL[2].z); burst(-10, 0); }
+  if (ev.level > 1 || ev.id === 'garcon') floatText(ev.id === 'garcon' ? 'Yeni garson!' : 'Seviye ' + ev.level + '!', ev.x, ev.z);
+  writeSave();
+}
+let hypePulse = 0, roofFade = 0, shutterUp = 0, moneyShown = S.wallet, bumpT = 0;
+
+function handleEvents() {
+  const pp = new T.Vector3(S.player.x, 1.2, S.player.z);
+  for (const ev of S.events) {
+    if (ev.type === 'pay') { sfx.tick(); const u = G.UNLOCK_BY_ID[ev.id], now = performance.now(); if (now - lastPayFly > 90) { lastPayFly = now; flyCoin(pp, new T.Vector3(u.x + (Math.random() - 0.5) * 0.5, 0.05, u.z + (Math.random() - 0.5) * 0.4)); } }
+    else if (ev.type === 'unlock') onUnlock(ev);
+    else if (ev.type === 'sale') { sfx.coin(); floatText('+' + ev.amount + ' ₺', P.x, P.z); for (let i = 0; i < 3; i++) setTimeout(() => flyCoin(new T.Vector3(ev.x, 1.4, ev.z), new T.Vector3(P.x + (Math.random() - 0.5) * 0.4, 0.3, P.z)), i * 70); }
+    else if (ev.type === 'collect') { sfx.tick(); flyCoin(new T.Vector3(P.x, 0.4, P.z), pp); bumpT = 0.12; }
+    else if (ev.type === 'reveal') { burst(ev.x, ev.z); beep(660, 0.12, 'triangle', 0.1); beep(990, 0.16, 'triangle', 0.1, 0.1); }
+    else if (ev.type === 'served') sfx.pick();
+    else if (ev.type === 'hypeTask') { sfx.bad(); vib(60); }
+    else if (ev.type === 'hypeRecovered') { sfx.unlock(); floatText('Popülerlik geri geldi!', S.player.x, S.player.z); }
+    else if (ev.type === 'role') { const w = S.staff.find(o => o.id === ev.id); if (w) floatText(ev.role === 'queue' ? 'Kasaya geçti' : 'Masalara geçti', w.x, w.z); }
+    else if (ev.type === 'fast') { floatText('Hızlı!', ev.x, ev.z, false, 'fast'); hypePulse = 0.4; }
+    else if (ev.type === 'slow') floatText('Çok bekledi', ev.x, ev.z, true);
+    else if (ev.type === 'pickup' && !ev.staff) sfx.pick();
+    else if (ev.type === 'angry') { sfx.bad(); floatText('Bekledi, gitti', ev.x, ev.z, true); }
+  }
+  S.events.length = 0;
+}
+
+// ---------- Yerleşim (admin.html ile düzenlenir) ----------
+function applyLayoutVisuals() {
+  for (const [g, k] of [[grill, 'grill'], [grills.grill2.g, 'grill2'], [fryerG, 'fryer'], [shelf, 'shelf'], [counter, 'counter'], [shelfExt, 'shelf']]) { const st = ST[k]; g.position.x = st.x; g.position.z = st.z; g.rotation.y = (st.rot || 0) * Math.PI / 180; }
+  for (const k in pads) { pads[k].position.x = G.PADS[k].x; pads[k].position.z = G.PADS[k].z; }
+  cashPad.position.x = P.x; cashPad.position.z = P.z;
+  cashBricks.forEach(b => { b.position.x = P.x + b.userData.o[0]; b.position.z = P.z + b.userData.o[1]; });
+  for (const id in zones) { const z = zones[id]; if (G.UNLOCK_BY_ID[id] !== z.u) { z.mesh.visible = false; continue; } z.mesh.position.set(z.u.x, 0.025, z.u.z); z.key = ''; }
+  for (const id in tableGroups) { const tb = G.UNLOCK_BY_ID[id]; if (tb) tableGroups[id].position.set(tb.x, 0, tb.z); else tableGroups[id].visible = false; }
+  seatFood.forEach((f, i) => { if (i < G.SEATS.length) seatMeal(i); else f.visible = false; });
+  if (typeof S !== 'undefined') applyUnlockVisuals();
+}
+applyLayoutVisuals();
+// admin.html aynı tarayıcıda ayar değiştirince oyun anında güncellenir
+addEventListener('storage', e => {
+  if (e.key !== LAYOUT_KEY) return;
+  G.applyLayout(JSON.parse(JSON.stringify(G.DEFAULT_LAYOUT))); G.applyLayout(loadLayout());
+  applyLayoutVisuals(); G.resetActors(S);
+  for (const m of custMeshes.values()) { m.visible = false; custPool.push(m); } custMeshes.clear();
+});
+
+// ---------- Kamera ----------
+const camTarget = new T.Vector3(S.player.x, 0, S.player.z), camOff = new T.Vector3(); let camXFactor = 1;
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight;
+  const portrait = camera.aspect < 0.85;
+  camera.fov = portrait ? 56 : 38;
+  camOff.set(0, 12.5, 9.3).multiplyScalar(portrait ? 1.8 : 1);
+  camXFactor = portrait ? 0.3 : 1;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+// ---------- Döngü ----------
+let last = performance.now(), saveT = 0;
+const fmt = n => n.toLocaleString('tr-TR');
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (started && !paused) { G.step(S, dt, readInput()); handleEvents(); saveT += dt; if (saveT > 3 && S.dirty) { saveT = 0; writeSave(); } }
+  const t = now / 1000;
+
+  // Oyuncu
+  player.position.x = S.player.x; player.position.z = S.player.z;
+  player.rotation.y += angDiff(player.rotation.y, S.player.face) * Math.min(1, dt * 14);
+  animPerson(player, S.player.speed > 0.3, S.inv, dt);
+  if (S.bossAt && S.cooking[S.bossAt] && G.invTotal(S.inv) === 0) { const u = player.userData; u.arms[0].rotation.x = -1.1 + Math.sin(t * 16) * 0.35; u.arms[1].rotation.x = -1.1 - Math.sin(t * 16) * 0.35; }
+
+  // Müşteriler
+  const alive = new Set();
+  for (const c of S.customers) {
+    alive.add(c.id); const m = getCust(c);
+    m.position.x = c.x; m.position.z = c.z;
+    const seated = c.kind === 'dine' && c.seated && c.state === 'dine';
+    m.rotation.y += angDiff(m.rotation.y, c.state === 'queue' && !c.moving ? G.SLOT_FACE[c.slot] : c.face) * Math.min(1, dt * 10);
+    animPerson(m, c.moving, null, dt, 0.8, seated);
+    if (seated && c.served) { m.userData.arms[0].rotation.x = -0.9 + Math.sin(t * 6) * 0.25; m.userData.arms[1].rotation.x = -0.6; }
+    if ((c.state === 'queue' && c.arrived) || (seated && !c.served)) {
+      const e = label('c' + c.id, 'bubble');
+      const p = c.noTimeout ? 1 : Math.max(0, c.patience / C.patience);
+      const col = c.reservedBy ? '#3e9b4f' : p > 0.5 ? '#3e9b4f' : p > 0.25 ? '#f2b52e' : '#e2463b';
+      setHTML(e, orderHTML(c)); e.style.setProperty('--p', p.toFixed(3)); e.style.setProperty('--c', col);
+      place(e, c.x, seated ? 1.85 : 2.05, c.z);
+    }
+  }
+  const eating = new Map(S.customers.filter(c => c.kind === 'dine' && c.served && c.state === 'dine').map(c => [c.seat, c]));
+  seatFood.forEach((f, i) => { if (!eating.has(i)) f.visible = false; });
+  for (const [i, c] of eating) { const f = seatMeal(i); f.visible = true; f.userData.fries.visible = c.order.fries > 0; }
+  for (const [id, m] of custMeshes) if (!alive.has(id)) { m.visible = false; custPool.push(m); custMeshes.delete(id); }
+
+  // Çalışanlar
+  for (const w of S.staff) {
+    let m = staffMeshes.get(w.id);
+    if (m && m.userData.role !== w.role) { scene.remove(m); staffMeshes.delete(w.id); m = null; }
+    if (!m) {
+      const fresh = !staffSeen.has(w.id); staffSeen.add(w.id);
+      // rol rengi: kasada turuncu (servis elemanı), masalarda lacivert (garson)
+      m = w.type === 'cook' ? person('#f5f3ee', SKIN[1], 'chef') : w.role === 'dine' ? person('#2f5e9e', SKIN[(w.id % 3) + 1], 'bow') : person('#f08a24', SKIN[(w.id % 3) + 1], 'bow');
+      m.userData.role = w.role; m.position.set(w.x, 0, w.z); m.rotation.y = w.face; staffMeshes.set(w.id, m); pop.push({ g: m, t: fresh ? 0 : 0.6 }); m.scale.setScalar(0.01);
+    }
+    m.position.x = w.x; m.position.z = w.z;
+    m.rotation.y += angDiff(m.rotation.y, w.face) * Math.min(1, dt * 12);
+    animPerson(m, w.moving, w.inv, dt);
+    if (w.type === 'cook' && w.atStation && S.cooking[w.grill]) { m.userData.arms[0].rotation.x = -1.1 + Math.sin(t * 12) * 0.3; m.userData.arms[1].rotation.x = -1.1 - Math.sin(t * 12) * 0.3; }
+  }
+
+  // Istasyonlar
+  const ct = G.cookTime(S);
+  for (const key in grills) {
+    const gr = grills[key], cooking = !!S.cooking[key];
+    gr.patties.forEach((p, i) => { p.visible = cooking || S.buffer >= G.bufferCap(S); p.material = cooking && S.cookT[key] < ct / 2 ? pattyRaw : pattyMat; p.position.y = 0.95 + (cooking ? Math.max(0, Math.sin(t * 9 + i * 2)) * 0.04 : 0); });
+    gr.glow.material.color.set(cooking ? (Math.sin(t * 20) > 0 ? '#ff8a3a' : '#ff6a1f') : '#a8471c');
+    if (cooking && S.bossAt === key && C.bossCookBoost > 1) { const b = label('boss_' + key, 'count boss'); setHTML(b, 'Patron ×' + String(C.bossCookBoost).replace('.', ',')); place(b, ST[key].x, 2.55, ST[key].z); }
+    if (cooking && gr.g.visible) { const r = label('cook_' + key, 'ring'); r.style.setProperty('--p', Math.min(1, S.cookT[key] / ct).toFixed(3)); place(r, ST[key].x, 2.0, ST[key].z); }
+    if (cooking) { gr.smokeT = (gr.smokeT || 0) - dt; if (gr.smokeT <= 0) { gr.smokeT = 0.25; const s = smoke.find(s => s.life <= 0); if (s) { s.life = 1.4; s.m.visible = true; s.m.position.set(ST[key].x + (Math.random() - 0.5) * 1.6, 1.05, ST[key].z + 0.1); } } }
+  }
+  if (G.done(S, 'fryer')) {
+    fryerStack.forEach((f, i) => f.visible = i < S.fries);
+    oil.forEach((o, i) => o.material.color.set(S.frying && Math.sin(t * 25 + i) > 0 ? '#ffc23d' : '#e8a020'));
+    const fc = G.fryerCap(S), e = label('fries', 'count'); e.className = 'lb count' + (S.fries >= fc ? ' max' : '');
+    setHTML(e, `Patates ${S.fries}/${fc}`); place(e, ST.fryer.x, 1.9, ST.fryer.z);
+  }
+  shelfStack.forEach((p, i) => p.visible = i < S.buffer);
+  for (const s of smoke) if (s.life > 0) { s.life -= dt; s.m.position.y += dt * 0.8; s.m.scale.setScalar(1 + (1.4 - s.life)); s.m.material.opacity = Math.max(0, s.life * 0.3); if (s.life <= 0) s.m.visible = false; }
+  if (G.done(S, 'grill_01')) {
+    const cap = G.bufferCap(S), e = label('shelf', 'count' + (S.buffer >= cap ? ' max' : ''));
+    e.className = 'lb count' + (S.buffer >= cap ? ' max' : ''); setHTML(e, S.buffer >= cap ? `${S.buffer}/${cap} DOLU` : `${S.buffer}/${cap}`); place(e, ST.shelf.x, 1.9, ST.shelf.z);
+    for (const k in pads) { const on = G.onPad(S.player, G.PADS[k]); pads[k].material.opacity = on ? 1 : 0.75; pads[k].scale.setScalar(on ? 1.08 : 1); }
+  }
+  const bricks = S.pile > 0 ? Math.min(cashBricks.length, Math.ceil(S.pile / 25)) : 0;
+  cashBricks.forEach((b, i) => b.visible = i < bricks);
+  if (S.pile > 0) { const e = label('pile', 'count cash'); setHTML(e, fmt(S.pile) + ' ₺'); place(e, P.x, 0.9 + Math.ceil(bricks / 6) * 0.075, P.z); }
+  const held = G.invTotal(S.inv);
+  if (held > 0) { const e = label('carry', 'count'); const full = held >= G.carryCap(S); e.className = 'lb count' + (full ? ' max' : ''); setHTML(e, full ? 'MAX' : String(held)); place(e, S.player.x, 2.0 + Math.min(held, 6) * 0.22, S.player.z); }
+
+  queueMarks.forEach((m, i) => { m.visible = G.done(S, 'grill_01') && i < G.queueCap(S); if (m.visible) m.position.set(G.SLOTS[i][0], 0.015, G.SLOTS[i][1]); });
+  // Yatırım alanları
+  for (const id in zones) if (!G.UNLOCK_BY_ID[id]) zones[id].mesh.visible = false;
+  for (const u of G.UNLOCKS) {
+    const st = S.unlocks[u.id]; if (!st) continue;
+    const state = G.zoneState(S, u), show = state !== 'Completed' && state !== 'Locked';
+    if (!show) { if (zones[u.id]) zones[u.id].mesh.visible = false; continue; }
+    const z = zoneOf(u); z.mesh.visible = true;
+    const cost = G.costOf(S, u), lv = G.lvl(S, u.id), mx = G.maxLevel(u);
+    const sub = u.id === 'garcon' ? (lv + 1) + '. garson' : mx > 1 ? `Seviye ${lv + 1}/${mx}` : '';
+    const remaining = cost - st.paid, afford = S.wallet >= remaining, active = state === 'Paying';
+    const key = `${st.paid}|${cost}|${sub}|${afford}|${active}|${fontsReady}`;
+    if (key !== z.key) { z.key = key; drawZone(z, st.paid, cost, afford, active, sub); }
+    z.mesh.scale.setScalar(afford && !active ? 1 + Math.sin(t * 5) * 0.03 : 1);
+  }
+
+  // İçerideyken tabela saydamlaşır
+  const sa = S.player.z < 5.2 ? 0.08 : 1; signAlpha += (sa - signAlpha) * Math.min(1, dt * 6);
+  signRed.opacity = signFace.opacity = signFadeMat.opacity = signAlpha; signRed.depthWrite = signFace.depthWrite = signFadeMat.depthWrite = signAlpha > 0.95;
+
+  // Görev oku
+  const task = G.getTask(S);
+  if (task.target && Math.hypot(task.target.x - S.player.x, task.target.z - S.player.z) > 1.1 && started) {
+    arrow.visible = true; arrow.position.set(task.target.x, 1.6 + Math.sin(t * 4) * 0.18, task.target.z); arrow.rotation.y = t * 1.5;
+  } else arrow.visible = false;
+  $('taskText').textContent = task.text;
+  $('taskNeed').textContent = task.need ? `${fmt(task.need)} ₺ daha kazan` : '';
+
+  // Animasyonlar
+  for (let i = pop.length - 1; i >= 0; i--) { const p = pop[i]; p.t += dt / 0.45; const k = Math.min(1, p.t), s = 1 + 2.70158 * Math.pow(k - 1, 3) + 1.70158 * Math.pow(k - 1, 2); p.g.scale.setScalar(Math.max(0.01, s)); if (k >= 1) { p.g.scale.setScalar(1); pop.splice(i, 1); } }
+  if (roofFade > 0) { roofFade -= dt * 1.5; roofMat.opacity = Math.max(0, roofFade); roof.children.forEach(c => { c.material.opacity = roofMat.opacity; }); if (roofFade <= 0) roof.visible = false; }
+  if (shutterUp > 0) { shutterUp -= dt * 1.6; const k = Math.max(0, shutterUp); shutter.scale.y = Math.max(0.02, k); shutter.position.y = 2.4 - 1.2 * k; if (k <= 0) shutter.visible = false; }
+  for (const c of coins) if (c.t < 1) {
+    c.t += dt / BILL_FLIGHT; const k = Math.min(1, c.t), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; // yumuşak başla, yumuşak dur
+    c.m.position.lerpVectors(c.from, c.to, e); c.m.position.y += Math.sin(e * Math.PI) * c.arc;
+    const dx = c.to.x - c.from.x, dz = c.to.z - c.from.z; c.m.rotation.set(Math.sin(k * 14) * 0.5, Math.atan2(dx, dz) + c.spin * k, Math.sin(k * 9 + c.spin) * 0.35); // havada sallanır
+    if (k >= 1) c.m.visible = false;
+  }
+  for (const p of confetti) if (p.life > 0) { p.life -= dt; p.v.y -= 12 * dt; p.m.position.addScaledVector(p.v, dt); p.m.rotation.x += dt * 9; p.m.rotation.y += dt * 7; if (p.m.position.y < 0.05) { p.m.position.y = 0.05; p.v.set(0, 0, 0); } if (p.life <= 0) p.m.visible = false; }
+  for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.age += dt; place(f.e, f.x, 2.0 + f.age * 1.4, f.z); f.e.style.opacity = String(Math.max(0, 1 - f.age / 1.1)); if (f.age > 1.1) { f.e.remove(); floats.splice(i, 1); } }
+
+  // Etiket temizliği
+  for (const [k, e] of labels) { if (!e._seen) { e.remove(); labels.delete(k); } else e._seen = false; }
+
+  // HUD
+  if (moneyShown !== S.wallet) { moneyShown += Math.sign(S.wallet - moneyShown) * Math.max(1, Math.ceil(Math.abs(S.wallet - moneyShown) * Math.min(1, dt * 12))); if (Math.abs(moneyShown - S.wallet) < 1) moneyShown = S.wallet; }
+  $('money').textContent = fmt(Math.round(moneyShown));
+  bumpT -= dt; $('wallet').classList.toggle('bump', bumpT > 0);
+  $('teamBtn').hidden = !S.staff.some(w => w.role);
+  const hy = $('hype'); hy.hidden = !G.done(S, 'grill_01');
+  hy.querySelector('i').style.width = Math.round(S.hype * 100) + '%';
+  hy.querySelector('em').textContent = 'x' + G.hypeBoost(S).toFixed(1).replace('.', ',');
+  hypePulse -= dt; hy.classList.toggle('pulse', hypePulse > 0); hy.classList.toggle('warn', !!S.hypeTask);
+  hy.title = 'Sabrın yarısı dolmadan servis et: müşteriler daha sık gelir';
+  $('stats').textContent = S.totalSales ? `${fmt(S.totalSales)} satış${S.lost ? ` · ${S.lost} müşteri kaçtı` : ''}` : '';
+
+  // Kamera
+  const px = S.player.x, cx = camXFactor >= 1 ? px : px < -6 ? -10 : px * camXFactor; // telefonda salon ortalanır
+  // dik telefonda arka duvarın ötesine (boşluğa) bakmasın
+  const cz = camXFactor < 1 ? Math.max(S.player.z - 0.6, -1.2) : S.player.z - 0.6;
+  camTarget.lerp(v3.set(cx, 0, cz), 1 - Math.exp(-dt * 6));
+  zoomNow += (zoom - zoomNow) * Math.min(1, dt * 10); camera.position.copy(camTarget).addScaledVector(camOff, zoomNow); 
+  camera.lookAt(camTarget);
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+function angDiff(a, b) { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; }
+let fontsReady = 0;
+if (document.fonts) document.fonts.load(`800 32px 'Baloo 2'`).then(() => { fontsReady = 1; signRedraw(); }).catch(() => {});
+function signRedraw() {
+  const redraw = (tex, fn) => { const c = tex.image, g = c.getContext('2d'); fn(g, c.width, c.height); tex.needsUpdate = true; };
+  redraw(signTex, drawSign);
+  redraw(menuTex, (g, w, h) => { g.fillStyle = '#2e2a26'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2b52e'; g.font = `800 34px ${FONT}`; g.textAlign = 'center'; g.fillText('MENÜ', w / 2, 44); g.fillStyle = '#fff3d6'; g.font = `700 21px ${FONT}`; g.fillText('Hamburger  25 ₺', w / 2, 80); g.fillText('Masada  35 ₺', w / 2, 108); g.fillText('+ Patates  15 ₺', w / 2, 136); });
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
