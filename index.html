@@ -299,12 +299,14 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     return { x0: st.x - w / 2, x1: st.x + w / 2, z0: st.z - d / 2, z1: st.z + d / 2 };
   }
 
+  // Alan büyüklükleri (admin'den değiştirilebilir): yarım genişlik / yarım derinlik / yarıçap sınırları
+  const clampSize = (v, d, lo = 0.3, hi = 2.5) => (typeof v === 'number' && isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
   // ---- Masalar (admin sayfasından eklenip çıkarılabilir) ----
   function setTables(list) {
     for (let i = UNLOCKS.length - 1; i >= 0; i--) if (UNLOCKS[i].table) UNLOCKS.splice(i, 1);
     TABLES.length = 0;
     list.slice(0, 40).forEach((t, i) => {
-      const u = { id: 'table_' + String(i + 1).padStart(2, '0'), name: 'Masa ' + (i + 1), table: true, hw: 1.0, hd: 0.7, pre: [], customPre: null,
+      const u = { id: 'table_' + String(i + 1).padStart(2, '0'), name: 'Masa ' + (i + 1), table: true, hw: clampSize(+t.hw, 1.0), hd: clampSize(+t.hd, 0.7), pre: [], customPre: null,
         x: num(+t.x, -1.9), z: num(+t.z, 0), cost: Math.max(1, Math.round(num(+t.cost, 300))), reveal: Math.max(0, Math.round(num(+t.reveal, 0))) };
       UNLOCKS.push(u); TABLES.push(u);
     });
@@ -367,12 +369,12 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     const unlocks = {};
     const pre = {};
     for (const u of UNLOCKS) {
-      if (!u.table) unlocks[u.id] = { x: u.x, z: u.z, cost: u.cost, levels: isFinite(u.levels) ? u.levels : undefined, reveal: u.reveal || 0 };
+      if (!u.table) unlocks[u.id] = { x: u.x, z: u.z, hw: u.hw, hd: u.hd, cost: u.cost, levels: isFinite(u.levels) ? u.levels : undefined, reveal: u.reveal || 0 };
       if (u.customPre) pre[u.id] = u.customPre.slice();
     }
     return JSON.parse(JSON.stringify({
       version: 2, slots: SLOTS, exits: EXITS, hall: HALL, stations: STATIONS, pads: PADS, pile: PILE, staff: STAFF_SPOTS,
-      tables: TABLES.map(t => ({ x: t.x, z: t.z, cost: t.cost, reveal: t.reveal })), unlocks, pre, config: CONFIG
+      tables: TABLES.map(t => ({ x: t.x, z: t.z, hw: t.hw, hd: t.hd, cost: t.cost, reveal: t.reveal })), unlocks, pre, config: CONFIG
     }));
   }
   function applyLayout(L) {
@@ -381,11 +383,14 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     for (const [src, dst] of [[L.exits, EXITS], [L.hall, HALL]]) if (Array.isArray(src)) src.slice(0, dst.length).forEach((p, i) => { if (p) { dst[i].x = num(p.x, dst[i].x); dst[i].z = num(p.z, dst[i].z); } });
     for (const [src, dst, keys] of [[L.stations, STATIONS, ['x', 'z', 'rot']], [L.pads, PADS, ['x', 'z']], [L.staff, STAFF_SPOTS, ['x', 'z']]])
       if (src) for (const k in dst) if (src[k]) for (const f of keys) dst[k][f] = num(src[k][f], dst[k][f]);
-    if (L.pile) { PILE.x = num(L.pile.x, PILE.x); PILE.z = num(L.pile.z, PILE.z); }
+    if (L.stations) for (const k in STATIONS) if (L.stations[k]) { const st = STATIONS[k]; st.w = clampSize(L.stations[k].w, st.w, 0.3, 5); st.d = clampSize(L.stations[k].d, st.d, 0.3, 5); }
+    if (L.pads) for (const k in PADS) if (L.pads[k]) PADS[k].r = clampSize(L.pads[k].r, PADS[k].r, 0.25, 1.5);
+    if (L.pile) { PILE.x = num(L.pile.x, PILE.x); PILE.z = num(L.pile.z, PILE.z); PILE.r = clampSize(L.pile.r, PILE.r, 0.25, 1.5); }
     if (Array.isArray(L.tables) && L.tables.length) setTables(L.tables);
     if (L.unlocks) for (const u of UNLOCKS) {
       const v = L.unlocks[u.id]; if (!v) continue;
       u.x = num(v.x, u.x); u.z = num(v.z, u.z); u.cost = Math.max(1, Math.round(num(v.cost, u.cost)));
+      if (!u.table) { u.hw = clampSize(v.hw, u.hw); u.hd = clampSize(v.hd, u.hd); }
       if (v.reveal != null) u.reveal = Math.max(0, Math.round(num(+v.reveal, u.reveal || 0))) || (u.table ? 0 : undefined);
       if (isFinite(u.levels) && u.levels > 1) u.levels = Math.max(1, Math.min(20, Math.round(num(v.levels, u.levels))));
     }
@@ -1461,7 +1466,7 @@ function padMesh(pad, label) {
     g.fillStyle = '#2b5f33'; g.font = `800 40px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, w / 2, 132);
   });
   const m = new T.Mesh(new T.PlaneGeometry(pad.r * 2, pad.r * 2), new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
-  m.rotation.x = -Math.PI / 2; m.position.set(pad.x, 0.02, pad.z); m.visible = false; scene.add(m); m.userData.tex = tex; return m;
+  m.rotation.x = -Math.PI / 2; m.position.set(pad.x, 0.02, pad.z); m.visible = false; scene.add(m); m.userData.tex = tex; m.userData.r0 = pad.r; m.userData.k = 1; return m;
 }
 const pads = { cook: padMesh(G.PADS.cook, 'PİŞİR'), cook2: padMesh(G.PADS.cook2, 'PİŞİR'), pickup: padMesh(G.PADS.pickup, 'AL'), serve: padMesh(G.PADS.serve, 'SERVİS'), fryer: padMesh(G.PADS.fryer, 'PATATES'), fridge: padMesh(G.PADS.fridge, 'KOLA'), stash: padMesh(G.PADS.stash, 'BIRAK') };
 // Masalar ve sandalyeler
@@ -1505,20 +1510,24 @@ for (let i = 0; i < 48; i++) {
   const band = new T.Mesh(new T.BoxGeometry(0.06, 0.072, 0.195), bandMat); m.add(band);
   m.visible = false; scene.add(m); cashBricks.push(m);
 }
+// Ekipmanın içi ayrı bir gövdede: admin'de verilen boyuta göre esner (açılış animasyonu dış grubu ölçekler)
+const ST_BASE = { grill: [2.4, 1.0], grill2: [2.4, 1.0], shelf: [1.4, 1.0], counter: [2.4, 0.8], fryer: [1.4, 1.0], fridge: [0.7, 0.7], stash: [0.8, 0.5] };
+function wrapBody(g) { const b = new T.Group(); while (g.children.length) b.add(g.children[0]); g.add(b); g.userData.body = b; return g; }
+[grills.grill.g, grills.grill2.g, fryerG, shelf, counter, shelfExt, fridgeG, stashG].forEach(wrapBody);
 const SHOW_ON = { grill_01: [grill, shelf, counter, stashG, pads.cook, pads.pickup, pads.serve, pads.stash, cashPad], fridge: [fridgeG, pads.fridge], grill_buffer_02: [shelfExt], grill_02: [grills.grill2.g, pads.cook2], fryer: [fryerG, pads.fryer] };
 const showFor = id => (G.UNLOCK_BY_ID[id] && G.UNLOCK_BY_ID[id].table ? [tableGroup(id)] : SHOW_ON[id] || []);
 
 // ---------- Yatırım alanları ----------
 const zones = {};
 function zoneOf(u) {
-  if (zones[u.id] && zones[u.id].u === u) return zones[u.id];
+  if (zones[u.id] && zones[u.id].u === u && zones[u.id].hw === u.hw && zones[u.id].hd === u.hd) return zones[u.id];
   if (zones[u.id]) scene.remove(zones[u.id].mesh);
   const W = Math.round(256 * Math.max(1, u.hw / u.hd) / 8) * 8, H = 256;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const tex = new T.CanvasTexture(c); tex.anisotropy = 4;
   const mesh = new T.Mesh(new T.PlaneGeometry(u.hw * 2, u.hd * 2), new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
   mesh.rotation.x = -Math.PI / 2; mesh.position.set(u.x, 0.025, u.z); scene.add(mesh);
-  return (zones[u.id] = { u, c, tex, mesh, key: '' });
+  return (zones[u.id] = { u, c, tex, mesh, key: '', hw: u.hw, hd: u.hd });
 }
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 function drawZone(z, paid, cost, afford, active, sub) {
@@ -1742,7 +1751,7 @@ addEventListener('pagehide', writeSave);
 function applyUnlockVisuals(animate) {
   const opened = G.done(S, 'shop_01');
   shutter.visible = !opened; roof.visible = !opened; roofMat.opacity = 1;
-  for (const id in SHOW_ON) for (const g of SHOW_ON[id]) { g.visible = G.done(S, id); g.scale.setScalar(1); }
+  for (const id in SHOW_ON) for (const g of SHOW_ON[id]) { g.visible = G.done(S, id); g.scale.setScalar(g.userData.k || 1); }
   for (const id in tableGroups) { const g = tableGroups[id]; g.visible = !!G.UNLOCK_BY_ID[id] && G.done(S, id); g.scale.setScalar(1); }
   for (const tb of G.TABLES) if (G.done(S, tb.id)) tableGroup(tb.id).visible = true;
   const exp = G.done(S, 'expansion_01'); expRoom.visible = exp; buildLeftWall(exp);
@@ -1791,9 +1800,12 @@ function handleEvents() {
 
 // ---------- Yerleşim (admin.html ile düzenlenir) ----------
 function applyLayoutVisuals() {
-  for (const [g, k] of [[grill, 'grill'], [grills.grill2.g, 'grill2'], [fryerG, 'fryer'], [shelf, 'shelf'], [counter, 'counter'], [shelfExt, 'shelf'], [fridgeG, 'fridge'], [stashG, 'stash']]) { const st = ST[k]; g.position.x = st.x; g.position.z = st.z; g.rotation.y = (st.rot || 0) * Math.PI / 180; }
-  for (const k in pads) { pads[k].position.x = G.PADS[k].x; pads[k].position.z = G.PADS[k].z; }
-  cashPad.position.x = P.x; cashPad.position.z = P.z;
+  for (const [g, k] of [[grill, 'grill'], [grills.grill2.g, 'grill2'], [fryerG, 'fryer'], [shelf, 'shelf'], [counter, 'counter'], [shelfExt, 'shelf'], [fridgeG, 'fridge'], [stashG, 'stash']]) {
+    const st = ST[k]; g.position.x = st.x; g.position.z = st.z; g.rotation.y = (st.rot || 0) * Math.PI / 180;
+    const b = ST_BASE[k]; if (g.userData.body && b) g.userData.body.scale.set(st.w / b[0], 1, st.d / b[1]);
+  }
+  for (const k in pads) { const m = pads[k]; m.position.x = G.PADS[k].x; m.position.z = G.PADS[k].z; m.userData.k = G.PADS[k].r / m.userData.r0; m.scale.setScalar(m.userData.k); }
+  cashPad.position.x = P.x; cashPad.position.z = P.z; cashPad.userData.k = P.r / cashPad.userData.r0; cashPad.scale.setScalar(cashPad.userData.k);
   cashBricks.forEach(b => { b.position.x = P.x + b.userData.o[0]; b.position.z = P.z + b.userData.o[1]; });
   for (const id in zones) { const z = zones[id]; if (G.UNLOCK_BY_ID[id] !== z.u) { z.mesh.visible = false; continue; } z.mesh.position.set(z.u.x, 0.025, z.u.z); z.key = ''; }
   for (const id in tableGroups) { const tb = G.UNLOCK_BY_ID[id]; if (tb) tableGroups[id].position.set(tb.x, 0, tb.z); else tableGroups[id].visible = false; }
@@ -1906,7 +1918,7 @@ function frame(now) {
   if (G.done(S, 'grill_01')) {
     const cap = G.bufferCap(S), e = label('shelf', 'count' + (S.buffer >= cap ? ' max' : ''));
     e.className = 'lb count' + (S.buffer >= cap ? ' max' : ''); setHTML(e, S.buffer >= cap ? `${S.buffer}/${cap} DOLU` : `${S.buffer}/${cap}`); place(e, ST.shelf.x, 1.9, ST.shelf.z);
-    for (const k in pads) { const on = G.onPad(S.player, G.PADS[k]); pads[k].material.opacity = on ? 1 : 0.75; pads[k].scale.setScalar(on ? 1.08 : 1); }
+    for (const k in pads) { const on = G.onPad(S.player, G.PADS[k]); pads[k].material.opacity = on ? 1 : 0.75; pads[k].scale.setScalar(pads[k].userData.k * (on ? 1.08 : 1)); }
   }
   const bricks = S.pile > 0 ? Math.min(cashBricks.length, Math.ceil(S.pile / 25)) : 0;
   cashBricks.forEach((b, i) => b.visible = i < bricks);
@@ -1943,7 +1955,7 @@ function frame(now) {
   $('taskNeed').textContent = task.need ? `${fmt(task.need)} ₺ daha kazan` : '';
 
   // Animasyonlar
-  for (let i = pop.length - 1; i >= 0; i--) { const p = pop[i]; p.t += dt / 0.45; const k = Math.min(1, p.t), s = 1 + 2.70158 * Math.pow(k - 1, 3) + 1.70158 * Math.pow(k - 1, 2); p.g.scale.setScalar(Math.max(0.01, s)); if (k >= 1) { p.g.scale.setScalar(1); pop.splice(i, 1); } }
+  for (let i = pop.length - 1; i >= 0; i--) { const p = pop[i]; p.t += dt / 0.45; const k = Math.min(1, p.t), s = 1 + 2.70158 * Math.pow(k - 1, 3) + 1.70158 * Math.pow(k - 1, 2); const gk = p.g.userData.k || 1; p.g.scale.setScalar(Math.max(0.01, s) * gk); if (k >= 1) { p.g.scale.setScalar(gk); pop.splice(i, 1); } }
   if (roofFade > 0) { roofFade -= dt * 1.5; roofMat.opacity = Math.max(0, roofFade); roof.children.forEach(c => { c.material.opacity = roofMat.opacity; }); if (roofFade <= 0) roof.visible = false; }
   if (shutterUp > 0) { shutterUp -= dt * 1.6; const k = Math.max(0, shutterUp); shutter.scale.y = Math.max(0.02, k); shutter.position.y = 2.4 - 1.2 * k; if (k <= 0) shutter.visible = false; }
   for (const c of coins) if (c.t < 1) {
