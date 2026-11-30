@@ -57,6 +57,10 @@ body:not(.playing) #zoomBtns{display:none}
 .team b{font-size:18px}.team small{display:block;color:#8a6a50;font-weight:600;font-size:13px}
 .team .n{font-size:30px;font-weight:800;min-width:44px;text-align:center;border-radius:12px;padding:0 8px}
 .team .n.q{background:#fde3c6;color:#a35400}.team .n.d{background:#d6e3f5;color:#1f4f8f}
+.fire{border-top:2px dashed #e6cfa8;margin-top:14px;padding-top:10px;text-align:left}.fire h3{margin:0 0 2px;font-size:18px}.fire p{margin:0 0 8px;font-size:13px}
+.fire .fr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin:6px 0}.fire .fr b{font-size:15px}.fire .fr small{display:block;color:#8a6a50;font-size:12px;font-weight:600}
+.fire button{font:inherit;font-weight:800;font-size:14px;border:0;border-radius:12px;padding:8px 12px;background:#f6d2cc;color:#9b2a1f;cursor:pointer;min-width:118px}.fire button:disabled{opacity:.45;cursor:default}
+#teamOv .card{max-height:calc(100vh - 32px);overflow-y:auto}
 .card .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .card .row2 .btn{font-size:16px;margin-top:0;min-height:56px;line-height:1.1}
 #pauseBtn{pointer-events:auto;width:46px;height:46px;border-radius:50%;border:0;background:var(--card);box-shadow:0 3px 0 rgba(60,30,10,.25);display:grid;place-items:center;flex:none}
@@ -136,6 +140,11 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     </div>
     <div class="row2"><button class="btn alt" id="toQueue">Birini kasaya al</button><button class="btn alt" id="toDine">Birini masalara al</button></div>
     <p class="note" id="teamNote"></p>
+    <div class="fire" id="fireBox">
+      <h3>İşten çıkar</h3>
+      <p>Kovduğun çalışana tazminat ödersin. İstersen sonra aynı yerden yeniden alabilirsin.</p>
+      <div id="fireList"></div>
+    </div>
     <button class="btn" id="teamClose">Oyuna dön</button>
   </div>
 </div>
@@ -149,6 +158,9 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
       <li>Satış parası kasanın yanında birikir. Üstüne yürüyüp topla.</li>
       <li>Yatırım alanlarında durursan para yavaş yavaş harcanır; yeni masa, aşçı, garson ve patates açılır.</li>
       <li>Hızlı servis popülerliği artırır, daha çok müşteri gelir. Çok bekleyen müşteri kızıp gider.</li>
+      <li>Siparişler tek, ikili ya da üçlü gelir: hamburger, patates, kola. Baloncukta ne istediği yazar.</li>
+      <li>Elindekileri kasanın yanındaki BIRAK tezgâhına koyabilirsin; boş elle gelince geri alırsın. Çalışanlar da oradan alır.</li>
+      <li>Ekip düğmesinden çalışanları kasa ile masalar arasında kaydırabilir ya da tazminat ödeyip kovabilirsin.</li>
       <li>Ne yapacağını bilmiyorsan üstteki göreve bak.</li>
     </ul>
     <button class="btn alt" id="soundBtn">Ses: Açık</button>
@@ -180,21 +192,31 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     // Patron (oyuncu) PİŞİR alanında durunca o ızgara bu kat hızlı pişirir
     bossCookBoost: 2,
     // Görev önerisi: fiyatın ağırlığı (büyüdükçe fiyat daha az etkiler)
-    taskCostScale: 4000
+    taskCostScale: 4000,
+    // Kola: buzdolabı kendiliğinden soğutur
+    colaIncome: 10, colaTime: 2, colaCap: 6,
+    // Bırakma tezgâhı (kasanın yanı) kapasitesi
+    stashCap: 8,
+    // Sipariş kaç çeşit ürün: [tek, ikili, üçlü] olasılık ağırlıkları
+    orderMix: [0.45, 0.35, 0.2],
+    // Kovulan çalışan için tazminat: işe alım fiyatının bu oranı
+    severanceRate: 0.5
   };
+  const ITEMS = ['burger', 'fries', 'cola'];
 
   // Yatırımlar. levels: kaç kez alınabilir (Infinity = sınırsız). costMode 'linear': fiyat = cost × (alınan + 1)
   // Aynı yerde duran alanlar sırayla görünür (ör. Aşçı alınınca yerine Pişirme hızı gelir).
   const BASE_UNLOCKS = [
     { id: 'shop_01', name: 'Dükkânı aç', cost: 200, pre: [], x: 0, z: 7.0, hw: 1.1, hd: 0.8 },
     { id: 'grill_01', name: 'Köfte tezgâhı', cost: 250, pre: ['shop_01'], x: 0, z: -1.0, hw: 0.8, hd: 0.8 },
-    { id: 'waiter_01', name: 'Servis elemanı', cost: 350, pre: ['grill_01'], x: -4.8, z: 2.2, hw: 0.8, hd: 0.7 },
+    { id: 'waiter_01', name: 'Servis elemanı', cost: 350, levels: 3, pre: ['grill_01'], x: -4.8, z: 2.2, hw: 0.8, hd: 0.7 },
     { id: 'cook_01', name: 'Aşçı', cost: 550, pre: ['waiter_01'], x: -4.8, z: -1.7, hw: 0.8, hd: 0.7 },
     { id: 'grill_buffer_02', name: 'Tezgâh kapasitesi', cost: 300, pre: ['grill_01'], x: -4.8, z: 0.4, hw: 0.8, hd: 0.7 },
     { id: 'queue_02', name: 'Bekleme alanı', cost: 400, pre: ['grill_01'], x: -4.8, z: 4.0, hw: 0.8, hd: 0.7 },
     { id: 'garcon', name: 'Garson', cost: 500, levels: Infinity, costMode: 'linear', pre: ['table_01'], x: 1.6, z: 1.8, hw: 0.8, hd: 0.8 },
     { id: 'grill_02', name: 'İkinci ızgara', cost: 700, pre: ['cook_01'], x: -1.0, z: -3.2, hw: 1.0, hd: 0.6 },
     { id: 'cook_02', name: 'İkinci aşçı', cost: 650, pre: ['grill_02'], x: 0.4, z: -0.6, hw: 0.8, hd: 0.8 },
+    { id: 'fridge', name: 'Kola dolabı', cost: 900, pre: ['fryer'], x: -5.25, z: -3.35, hw: 0.55, hd: 0.45 },
     { id: 'fryer', name: 'Patates kızartma', cost: 800, pre: ['cook_01'], x: -4.2, z: -3.25, hw: 0.8, hd: 0.55 },
     { id: 'expansion_01', name: 'Restoranı genişlet', cost: 1500, pre: ['cook_01', 'grill_buffer_02'], x: -4.8, z: 0.4, hw: 0.8, hd: 0.7 },
     { id: 'cook_speed', name: 'Pişirme hızı', cost: 400, levels: 5, pre: ['cook_01'], x: -4.8, z: -1.7, hw: 0.8, hd: 0.7 },
@@ -223,14 +245,18 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     cook2: { x: -1.0, z: -3.1, r: 0.75 },
     pickup: { x: 4.6, z: -3.1, r: 0.75 },
     serve: { x: 3.35, z: -0.9, r: 0.75 },
-    fryer: { x: -4.2, z: -3.15, r: 0.7 }
+    fryer: { x: -4.2, z: -3.15, r: 0.7 },
+    fridge: { x: -5.4, z: -3.35, r: 0.45 },
+    stash: { x: 4.85, z: 0.0, r: 0.45 }
   };
   const STATIONS = { // w: uzun kenar, d: derinlik, rot: derece
     grill: { x: 2.0, z: -4.35, w: 2.4, d: 1.0, rot: 0 },
     grill2: { x: -1.0, z: -4.35, w: 2.4, d: 1.0, rot: 0 },
     shelf: { x: 4.6, z: -4.35, w: 1.4, d: 1.0, rot: 0 },
     counter: { x: 4.3, z: -0.9, w: 2.4, d: 0.8, rot: 90 },
-    fryer: { x: -4.2, z: -4.35, w: 1.4, d: 1.0, rot: 0 }
+    fryer: { x: -4.2, z: -4.35, w: 1.4, d: 1.0, rot: 0 },
+    fridge: { x: -5.45, z: -4.45, w: 0.7, d: 0.7, rot: 0 },
+    stash: { x: 5.6, z: -0.05, w: 0.8, d: 0.5, rot: 90 }
   };
   const GRILLS = [
     { key: 'grill', unlock: 'grill_01', pad: 'cook', spot: 'cook', cookUnlock: 'cook_01' },
@@ -243,7 +269,8 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
   const HALL = [{ x: -3.5, z: 4.0 }, { x: -3.5, z: 0.4 }, { x: -6.0, z: 0.4 }, { x: -7.2, z: 0.4 }];
   const STAFF_SPOTS = {
     garconIdle: { x: 0.3, z: -1.6 }, cook: { x: 2.0, z: -3.45 }, cook2: { x: -1.0, z: -3.45 },
-    waiterIdle: { x: 2.9, z: -2.0 }, waiterServe: { x: 3.4, z: -1.5 }, waiterPickup: { x: 4.75, z: -3.25 }, friesPickup: { x: -4.2, z: -3.3 }
+    waiterIdle: { x: 2.9, z: -2.0 }, waiterServe: { x: 3.4, z: -1.5 }, waiterPickup: { x: 4.75, z: -3.25 }, friesPickup: { x: -4.2, z: -3.3 },
+    colaPickup: { x: -5.4, z: -3.55 }, stashPickup: { x: 4.9, z: 0.0 }
   };
   const START_POS = { x: 0, z: 9.6 };
   const DOOR_HALF = 1.3; // salon geçidinin yarı genişliği
@@ -375,6 +402,8 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
   // ---- Durum ----
   const lvl = (s, id) => (s.unlocks[id] ? s.unlocks[id].level : 0);
   const done = (s, id) => lvl(s, id) >= 1;
+  // Ön koşul için: bir kez alınmış sayılır (çalışan kovulsa da sonraki yatırımlar kilitlenmez)
+  const had = (s, id) => done(s, id) || !!(s.unlocks[id] && s.unlocks[id].ever);
   const maxLevel = u => u.levels || 1;
   const maxed = (s, u) => lvl(s, u.id) >= maxLevel(u);
   function costOf(s, u) {
@@ -394,15 +423,19 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
   const staffSpeed = s => CONFIG.staffSpeed * (1 + CONFIG.staffSpeedStep * lvl(s, 'staff_speed'));
   const hypeBoost = s => 1 + (s.hype || 0) * CONFIG.hypeMaxBoost;
   const spawnInterval = s => CONFIG.spawnInterval[done(s, 'queue_02') ? 1 : 0] / hypeBoost(s);
-  const prereqsMet = (s, u) => u.pre.every(p => done(s, p)) && (!u.reveal || !!s.revealed[u.id]);
+  const prereqsMet = (s, u) => u.pre.every(p => had(s, p)) && (!u.reveal || !!s.revealed[u.id]);
   const inZone = (p, u) => Math.abs(p.x - u.x) <= u.hw && Math.abs(p.z - u.z) <= u.hd;
   const onPad = (p, pad) => Math.hypot(p.x - pad.x, p.z - pad.z) <= pad.r;
   const isStill = s => s.player.still >= CONFIG.stopDelay;
-  const invTotal = inv => inv.burger + inv.fries;
+  const invTotal = inv => inv.burger + inv.fries + (inv.cola || 0);
+  const colaCap = () => CONFIG.colaCap;
+  const stashTotal = s => invTotal(s.stash);
+  const emptyInv = () => ({ burger: 0, fries: 0, cola: 0 });
 
   function createGame(save) {
     const s = {
-      wallet: CONFIG.startMoney, unlocks: {}, buffer: 0, fries: 0, inv: { burger: 0, fries: 0 }, totalSales: 0,
+      wallet: CONFIG.startMoney, unlocks: {}, buffer: 0, fries: 0, cola: 0, inv: emptyInv(), stash: emptyInv(), totalSales: 0,
+      colaT: 0, pickCT: 0, stashT: 0, stashMode: null,
       player: { x: START_POS.x, z: START_POS.z, face: Math.PI, still: 0, speed: 0 },
       customers: [], staff: [], spawnT: 0, cookT: { grill: 0, grill2: 0 }, cooking: {}, fryT: 0, pickT: 0, pickFT: 0, serveT: 0,
       hype: 0, hypeEver: false, hypeTask: false, fastServes: 0, pile: 0, collectT: 0, collected: 0, revealed: {}, dineT: 0, tableServeT: 0,
@@ -416,18 +449,23 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
       for (const id0 in save.levels || {}) { const id = rename(id0); if (s.unlocks[id]) s.unlocks[id].level = Math.max(0, Math.min(maxLevel(UNLOCK_BY_ID[id]), save.levels[id0] | 0)); }
       for (const id0 in save.partialPayments || {}) { const id = rename(id0); if (s.unlocks[id] && !maxed(s, UNLOCK_BY_ID[id])) s.unlocks[id].paid = Math.min(costOf(s, UNLOCK_BY_ID[id]) - 1, Math.max(0, save.partialPayments[id0] | 0)); }
       for (const id of save.revealed || []) s.revealed[id] = true;
+      for (const id of save.hiredBefore || []) if (s.unlocks[id]) s.unlocks[id].ever = true;
       const b = save.stationBuffers || {};
       s.buffer = Math.min(bufferCap(s), Math.max(0, b.grill_01 | 0));
       s.fries = Math.min(fryerCap(s), Math.max(0, b.fryer | 0));
+      s.cola = Math.min(colaCap(s), Math.max(0, b.fridge | 0));
       const inv = save.playerInventory || {};
-      s.inv.burger = Math.max(0, inv.meatball | 0); s.inv.fries = Math.max(0, inv.fries | 0);
-      while (invTotal(s.inv) > carryCap(s)) { if (s.inv.fries) s.inv.fries--; else s.inv.burger--; }
+      s.inv.burger = Math.max(0, inv.meatball | 0); s.inv.fries = Math.max(0, inv.fries | 0); s.inv.cola = Math.max(0, inv.cola | 0);
+      const sh = save.stash || {};
+      for (const k of ITEMS) s.stash[k] = Math.max(0, Math.min(CONFIG.stashCap, sh[k] | 0));
+      while (stashTotal(s) > CONFIG.stashCap) { for (const k of ITEMS) if (s.stash[k] && stashTotal(s) > CONFIG.stashCap) s.stash[k]--; }
+      while (invTotal(s.inv) > carryCap(s)) { if (s.inv.cola) s.inv.cola--; else if (s.inv.fries) s.inv.fries--; else s.inv.burger--; }
       s.totalSales = save.totalSales | 0; s.pile = Math.max(0, save.pile | 0); s.collected = save.collected | 0;
       s.hype = Math.max(0, Math.min(1, +save.hype || 0)); s.hypeEver = !!save.hypeEver || s.hype > 0; s.hypeTask = !!save.hypeTask;
       if (save.schemaVersion === 1) s.collected = s.totalSales;
       if (save.playerPosition) { s.player.x = +save.playerPosition.x || 0; s.player.z = +save.playerPosition.z || 0; }
       if (!done(s, 'shop_01') || !isFinite(s.player.x) || !isFinite(s.player.z)) { s.player.x = START_POS.x; s.player.z = START_POS.z; }
-      if (done(s, 'waiter_01')) addStaff(s, 'waiter', true);
+      for (let i = 0; i < lvl(s, 'waiter_01'); i++) addStaff(s, 'waiter', true);
       if (done(s, 'cook_01')) addStaff(s, 'cook', true, 'grill');
       if (done(s, 'cook_02')) addStaff(s, 'cook', true, 'grill2');
       for (let i = 0; i < lvl(s, 'garcon'); i++) addStaff(s, 'garcon', true);
@@ -441,7 +479,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
   // Kayıttaki müşterileri geri yükle (kapat-aç ile kuyruğu sıfırlama kaçışını önler)
   const ptList = a => (Array.isArray(a) ? a.filter(p => p && isFinite(p.x) && isFinite(p.z)).slice(0, 12).map(p => ({ x: +p.x, z: +p.z })) : []);
   function restoreCustomers(s, save) {
-    const cnt = o => ({ burger: Math.max(0, Math.min(9, o && o.burger | 0)), fries: Math.max(0, Math.min(9, o && o.fries | 0)) });
+    const cnt = o => { const r = emptyInv(); for (const k of ITEMS) r[k] = Math.max(0, Math.min(9, o && o[k] | 0)); return r; };
     const taken = new Set(), queue = [];
     for (const r of save.customers.slice(0, 200)) {
       if (!r || (r.kind !== 'queue' && r.kind !== 'dine')) continue;
@@ -450,8 +488,8 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
         patience: Math.max(0.5, Math.min(CONFIG.patience, num(r.patience, CONFIG.patience))), reservedBy: null,
         look: (r.look | 0) % 11, moving: false, mood: null, order: cnt(r.order), got: cnt(r.got)
       };
-      if (!c.order.burger) c.order.burger = 1;
-      c.got.burger = Math.min(c.got.burger, c.order.burger); c.got.fries = Math.min(c.got.fries, c.order.fries);
+      if (!invTotal(c.order)) c.order.burger = 1;
+      for (const k of ITEMS) c.got[k] = Math.min(c.got[k], c.order[k]);
       if (r.kind === 'queue') {
         Object.assign(c, { state: 'queue', slot: r.slot | 0, arrived: !!r.arrived, noTimeout: !!r.noTimeout });
         queue.push(c);
@@ -483,12 +521,13 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
       if (maxLevel(u) > 1 && st.level) levels[u.id] = st.level;
       if (st.paid > 0) partial[u.id] = st.paid;
     }
-    const sb = s.staff.reduce((a, w) => a + w.inv.burger, 0), sf = s.staff.reduce((a, w) => a + w.inv.fries, 0);
+    const sb = s.staff.reduce((a, w) => a + w.inv.burger, 0), sf = s.staff.reduce((a, w) => a + w.inv.fries, 0), sc = s.staff.reduce((a, w) => a + (w.inv.cola || 0), 0);
     return {
       schemaVersion: 3, wallet: s.wallet, pile: s.pile, hype: +s.hype.toFixed(3), hypeEver: !!s.hypeEver, hypeTask: !!s.hypeTask, collected: s.collected, revealed: Object.keys(s.revealed),
       completedUnlocks: completed, levels, partialPayments: partial,
-      stationBuffers: { grill_01: Math.min(bufferCap(s), s.buffer + sb), fryer: Math.min(fryerCap(s), s.fries + sf) },
-      playerInventory: { meatball: s.inv.burger, fries: s.inv.fries }, staffRoles: s.staff.filter(isServer).map(w => w.role),
+      stationBuffers: { grill_01: Math.min(bufferCap(s), s.buffer + sb), fryer: Math.min(fryerCap(s), s.fries + sf), fridge: Math.min(colaCap(s), s.cola + sc) },
+      playerInventory: { meatball: s.inv.burger, fries: s.inv.fries, cola: s.inv.cola }, stash: Object.assign({}, s.stash),
+      hiredBefore: UNLOCKS.filter(u => s.unlocks[u.id] && s.unlocks[u.id].ever && !done(s, u.id)).map(u => u.id), staffRoles: s.staff.filter(isServer).map(w => w.role),
       playerPosition: { x: +s.player.x.toFixed(2), y: 0, z: +s.player.z.toFixed(2) }, totalSales: s.totalSales,
       customers: s.customers.filter(c => c.state !== 'leaving').map(c => {
         const o = { kind: c.kind, x: +c.x.toFixed(2), z: +c.z.toFixed(2), face: +c.face.toFixed(2), path: c.path.map(p => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2) })), patience: +c.patience.toFixed(2), look: c.look, order: c.order, got: c.got };
@@ -506,6 +545,8 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     if (done(s, 'grill_01')) list.push(boxOf(STATIONS.grill), boxOf(STATIONS.shelf), boxOf(STATIONS.counter));
     if (done(s, 'grill_02')) list.push(boxOf(STATIONS.grill2));
     if (done(s, 'fryer')) list.push(boxOf(STATIONS.fryer));
+    if (done(s, 'fridge')) list.push(boxOf(STATIONS.fridge));
+    if (done(s, 'grill_01')) list.push(boxOf(STATIONS.stash));
     for (const t of TABLES) if (done(s, t.id)) list.push(boxOf({ x: t.x, z: t.z, w: TABLE_SIZE.w, d: TABLE_SIZE.d }));
     return list;
   }
@@ -536,14 +577,14 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     const homes = { waiter: STAFF_SPOTS.waiterIdle, garcon: STAFF_SPOTS.garconIdle, cook: grill === 'grill2' ? STAFF_SPOTS.cook2 : STAFF_SPOTS.cook };
     const src = type === 'cook' ? UNLOCK_BY_ID[grill === 'grill2' ? 'cook_02' : 'cook_01'] : type === 'waiter' ? UNLOCK_BY_ID.waiter_01 : UNLOCK_BY_ID.garcon;
     const at = instant ? homes[type] : src;
-    const w = { id: s.nextId++, type, grill, role: type === 'waiter' ? 'queue' : type === 'garcon' ? 'dine' : null, x: at.x, z: at.z, face: 0, inv: { burger: 0, fries: 0 }, state: 'idle', target: null, serveT: 0, moving: false, atStation: false, path: [], dest: null };
+    const w = { id: s.nextId++, type, grill, role: type === 'waiter' ? 'queue' : type === 'garcon' ? 'dine' : null, x: at.x, z: at.z, face: 0, inv: emptyInv(), state: 'idle', target: null, serveT: 0, moving: false, atStation: false, path: [], dest: null };
     w.index = s.staff.filter(o => o.type === type).length;
     s.staff.push(w);
   }
 
   function complete(s, u) {
     const st = s.unlocks[u.id];
-    st.level++; st.paid = 0; st.acc = 0; s.zoneLock = true;
+    st.level++; st.paid = 0; st.acc = 0; st.ever = true; s.zoneLock = true;
     emit(s, { type: 'unlock', id: u.id, level: st.level, x: u.x, z: u.z });
     if (u.id === 'grill_01') s.spawnT = spawnInterval(s) - 0.8;
     if (u.id === 'waiter_01') addStaff(s, 'waiter');
@@ -556,7 +597,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
 
   // GDD 12.4 – ödeme. Bir alan tamamlanınca oyuncu alandan çıkmadan yeni alan ödeme almaz.
   function tickUnlocks(s, dt) {
-    for (const u of UNLOCKS) if (u.reveal != null && !s.revealed[u.id] && u.pre.every(p => done(s, p)) && s.wallet >= u.reveal) {
+    for (const u of UNLOCKS) if (u.reveal != null && !s.revealed[u.id] && u.pre.every(p => had(s, p)) && s.wallet >= u.reveal) {
       s.revealed[u.id] = true; s.dirty = true; emit(s, { type: 'reveal', id: u.id, x: u.x, z: u.z });
     }
     if (s.zoneLock) {
@@ -610,6 +651,11 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
       s.frying = true; s.fryT += dt;
       if (s.fryT >= fryTime(s)) { s.fryT = 0; s.fries++; emit(s, { type: 'fried' }); s.dirty = true; }
     }
+    s.chilling = false;
+    if (done(s, 'fridge') && s.cola < colaCap(s)) {
+      s.chilling = true; s.colaT += dt;
+      if (s.colaT >= CONFIG.colaTime) { s.colaT = 0; s.cola++; s.dirty = true; }
+    }
   }
 
   function tickPickup(s, dt) {
@@ -622,19 +668,56 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
       s.pickFT += dt;
       while (s.pickFT >= CONFIG.pickupInterval && invTotal(s.inv) < cap && s.fries > 0) { s.pickFT -= CONFIG.pickupInterval; s.fries--; s.inv.fries++; emit(s, { type: 'pickup', fries: true }); s.dirty = true; }
     } else s.pickFT = 0;
+    if (done(s, 'fridge') && onPad(s.player, PADS.fridge) && invTotal(s.inv) < cap && s.cola > 0) {
+      s.pickCT += dt;
+      while (s.pickCT >= CONFIG.pickupInterval && invTotal(s.inv) < cap && s.cola > 0) { s.pickCT -= CONFIG.pickupInterval; s.cola--; s.inv.cola++; emit(s, { type: 'pickup', cola: true }); s.dirty = true; }
+    } else s.pickCT = 0;
+  }
+
+  // Bırakma tezgâhı: elin doluyken basarsan bırakırsın, boşken basarsan alırsın (alandan çıkana kadar yön değişmez)
+  function tickStash(s, dt) {
+    if (!done(s, 'grill_01') || !onPad(s.player, PADS.stash)) { s.stashMode = null; s.stashT = 0; return; }
+    if (!s.stashMode) s.stashMode = invTotal(s.inv) > 0 ? 'drop' : 'take';
+    s.stashT += dt;
+    while (s.stashT >= CONFIG.pickupInterval) {
+      s.stashT -= CONFIG.pickupInterval;
+      if (s.stashMode === 'drop') {
+        const k = ITEMS.slice().reverse().find(k => s.inv[k] > 0);
+        if (!k || stashTotal(s) >= CONFIG.stashCap) { s.stashT = 0; return; }
+        s.inv[k]--; s.stash[k]++; emit(s, { type: 'drop', item: k }); s.dirty = true;
+      } else {
+        const k = ITEMS.find(k => s.stash[k] > 0);
+        if (!k || invTotal(s.inv) >= carryCap(s)) { s.stashT = 0; return; }
+        s.stash[k]--; s.inv[k]++; emit(s, { type: 'pickup' }); s.dirty = true;
+      }
+    }
   }
 
   // ---- Siparişler ----
-  function makeOrder(s) { return { burger: 1, fries: done(s, 'fryer') && rand(s) < CONFIG.friesChance ? 1 : 0 }; }
-  const needs = c => ({ burger: c.order.burger - c.got.burger, fries: c.order.fries - c.got.fries });
-  const orderDone = c => { const n = needs(c); return n.burger <= 0 && n.fries <= 0; };
-  const canGive = (inv, c) => { const n = needs(c); return (n.burger > 0 && inv.burger > 0) || (n.fries > 0 && inv.fries > 0); };
+  // Satılan ürünler (açık olanlar)
+  const menuItems = s => ITEMS.filter(k => k === 'burger' || (k === 'fries' && done(s, 'fryer')) || (k === 'cola' && done(s, 'fridge')));
+  // Sipariş: tek ürün, ikili ya da üçlü (açık ürünlerden rastgele farklı çeşitler)
+  function makeOrder(s, tutorial) {
+    const o = emptyInv();
+    const menu = menuItems(s);
+    if (tutorial || menu.length === 1) { o.burger = 1; return o; }
+    const mix = CONFIG.orderMix.slice(0, menu.length).map(v => Math.max(0, +v || 0));
+    let tot = mix.reduce((a, b) => a + b, 0), r = rand(s) * (tot || 1), n = 1;
+    if (tot > 0) for (let i = 0; i < mix.length; i++) { if (r < mix[i]) { n = i + 1; break; } r -= mix[i]; n = i + 1; }
+    const pool = menu.slice();
+    for (let i = 0; i < n && pool.length; i++) o[pool.splice(Math.floor(rand(s) * pool.length), 1)[0]] = 1;
+    return o;
+  }
+  const needs = c => { const n = {}; for (const k of ITEMS) n[k] = (c.order[k] || 0) - (c.got[k] || 0); return n; };
+  const orderDone = c => { const n = needs(c); return ITEMS.every(k => n[k] <= 0); };
+  const canGive = (inv, c) => { const n = needs(c); return ITEMS.some(k => n[k] > 0 && inv[k] > 0); };
   function giveOne(s, inv, c) {
-    const n = needs(c), item = n.burger > 0 && inv.burger > 0 ? 'burger' : 'fries';
+    const n = needs(c), item = ITEMS.find(k => n[k] > 0 && inv[k] > 0);
     inv[item]--; c.got[item]++; s.dirty = true;
     emit(s, { type: 'give', item, x: c.x, z: c.z });
   }
-  const priceOf = c => (c.kind === 'dine' ? CONFIG.dineIncome : CONFIG.saleIncome) + c.order.fries * CONFIG.friesIncome;
+  const priceOf = c => (c.order.burger || 0) * CONFIG.saleIncome + (c.order.fries || 0) * CONFIG.friesIncome + (c.order.cola || 0) * CONFIG.colaIncome
+    + (c.kind === 'dine' ? Math.max(0, CONFIG.dineIncome - CONFIG.saleIncome) : 0);
 
   // ---- Kasa müşterileri ----
   const slotPos = i => ({ x: SLOTS[i][0], z: SLOTS[i][1] });
@@ -651,7 +734,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
       id: s.nextId++, kind: 'queue', x: side * 9.5, z: 9.2, face: 0, state: 'queue', slot, arrived: false,
       path: [{ x: 0, z: 6.4 }, { x: 0, z: 4.3 }].concat(queueWalk(s, slot)), patience: CONFIG.patience,
       noTimeout: s.spawned === 0, reservedBy: null, look: (s.spawned * 7 + 3) % 11, moving: true, mood: null,
-      order: makeOrder(s), got: { burger: 0, fries: 0 }
+      order: makeOrder(s, s.spawned === 0), got: emptyInv()
     });
     s.spawned++;
   }
@@ -745,7 +828,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
       id: s.nextId++, kind: 'dine', x: side * 9.5, z: 9.2, face: 0, state: 'dine', seat, seated: false, served: false, eatT: 0,
       path: [{ x: 0, z: 6.4 }, { x: 0, z: 4.3 }].concat(hallIn(st), [{ x: st.x, z: st.z + 0.9 }, { x: st.x, z: st.z }]),
       patience: CONFIG.patience, reservedBy: null, look: (s.spawned * 7 + 3) % 11, moving: true, mood: null,
-      order: makeOrder(s), got: { burger: 0, fries: 0 }
+      order: makeOrder(s), got: emptyInv()
     });
     s.spawned++;
   }
@@ -810,11 +893,33 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
   // ---- Çalışanlar ----
   // Servis elemanı (kasa) ve garson (masalar) aynı döngüyü kullanır:
   // Idle → Rezerve et → Eksik ürünleri raftan / fritözden al → Müşteriye git → Teker teker ver → Idle
+  // Kaynaklar: hamburger raftan, patates fritözden, kola dolaptan; hepsi ayrıca bırakma tezgâhında olabilir
+  const SOURCES = {
+    burger: { have: s => s.buffer, take: (s, k) => { s.buffer -= k; }, spot: () => STAFF_SPOTS.waiterPickup, open: s => done(s, 'grill_01'), state: 'toPickup' },
+    fries: { have: s => s.fries, take: (s, k) => { s.fries -= k; }, spot: () => STAFF_SPOTS.friesPickup, open: s => done(s, 'fryer'), state: 'toFryer' },
+    cola: { have: s => s.cola, take: (s, k) => { s.cola -= k; }, spot: () => STAFF_SPOTS.colaPickup, open: s => done(s, 'fridge'), state: 'toFridge' }
+  };
+  const staffCarry = () => Math.max(1, CONFIG.staffCarry | 0);
   function obtainable(s, w, c) {
     const n = needs(c);
-    const okB = n.burger <= w.inv.burger || s.buffer > 0;
-    const okF = n.fries <= w.inv.fries || s.fries > 0 || (done(s, 'fryer') && n.fries - w.inv.fries <= CONFIG.staffCarry);
-    return okB && okF && (n.burger <= w.inv.burger || s.buffer > 0);
+    return ITEMS.every(k => {
+      const miss = n[k] - w.inv[k];
+      if (miss <= 0) return true;
+      if (s.stash[k] > 0 || SOURCES[k].have(s) > 0) return true;
+      return k !== 'burger' && SOURCES[k].open(s); // patates / kola yolda üretilir, beklenir
+    });
+  }
+  // Elde bu siparişe yaramayan ürün varken yer kalmadıysa fazlası kaynağına geri konur
+  function returnSurplus(s, w, c) {
+    const n = needs(c);
+    for (const k of ITEMS) {
+      const extra = w.inv[k] - Math.max(0, n[k]);
+      if (extra <= 0) continue;
+      w.inv[k] -= extra;
+      if (k === 'burger') s.buffer = Math.min(bufferCap(s), s.buffer + extra);
+      else if (k === 'fries') s.fries = Math.min(fryerCap(s), s.fries + extra);
+      else s.cola = Math.min(colaCap(s), s.cola + extra);
+    }
   }
   // Kasa çalışanlarının alabileceği müşteriler: sıranın ilk N'i (N = kasadaki çalışan sayısı), yerine varmış ve boşta
   function counterCandidates(s) {
@@ -834,11 +939,11 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
       // Kasada N çalışan varsa sıranın ilk N müşterisine aynı anda servis yapılır (en öndeki önce)
       const cand = forQueue ? counterCandidates(s)[0] || null : waitingDiners(s).find(c => !c.reservedBy);
       // elinde ürün olan boş bir kasa çalışanı varsa önce o alsın
-      const readyMate = forQueue && cand && invTotal(w.inv) === 0 && s.staff.some(o => o !== w && o.role === 'queue' && !o.target && o.inv.burger >= cand.order.burger);
+      const readyMate = forQueue && cand && invTotal(w.inv) === 0 && s.staff.some(o => o !== w && o.role === 'queue' && !o.target && invTotal(o.inv) > 0 && ITEMS.every(k => o.inv[k] >= (cand.order[k] || 0)));
       if (cand && !readyMate && obtainable(s, w, cand)) { cand.reservedBy = key; w.target = cand.id; tgt = cand; }
       else {
         // Kasadaki boş çalışan: sırada bekleyen varsa önceden hamburger alıp hazırda bekler
-        if (forQueue && invTotal(w.inv) === 0 && s.buffer > 0 && activeCustomers(s).length > 1) {
+        if (forQueue && invTotal(w.inv) === 0 && s.buffer > 0 && activeCustomers(s).length > 1 && activeCustomers(s).some(c => !c.reservedBy && c.order.burger > 0)) {
           w.state = 'prefetch';
           if (navTo(w, STAFF_SPOTS.waiterPickup, sp, dt)) { s.buffer--; w.inv.burger++; emit(s, { type: 'pickup', staff: true }); s.dirty = true; }
           return;
@@ -851,18 +956,24 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
         return;
       }
     }
-    const n = needs(tgt), fetchB = Math.max(0, n.burger - w.inv.burger), fetchF = Math.max(0, n.fries - w.inv.fries);
-    if (fetchB > 0) {
-      w.state = 'toPickup';
-      if (navTo(w, STAFF_SPOTS.waiterPickup, sp, dt) && s.buffer > 0) {
-        const k = Math.min(fetchB, s.buffer, CONFIG.staffCarry - invTotal(w.inv));
-        if (k > 0) { s.buffer -= k; w.inv.burger += k; emit(s, { type: 'pickup', staff: true }); s.dirty = true; }
+    const n = needs(tgt), cap = staffCarry();
+    const miss = ITEMS.filter(k => n[k] - w.inv[k] > 0);
+    if (miss.length && invTotal(w.inv) >= cap && !canGive(w.inv, tgt)) returnSurplus(s, w, tgt);
+    const room = cap - invTotal(w.inv);
+    // Eksik varsa ve elde yer varsa topla: önce bırakma tezgâhı, sonra raf / fritöz / dolap. Yer yoksa elindekini verip geri döner.
+    const fromStash = room > 0 && miss.find(k => s.stash[k] > 0);
+    if (fromStash) {
+      w.state = 'toStash';
+      if (navTo(w, STAFF_SPOTS.stashPickup, sp, dt)) {
+        for (const k of miss) { const q = Math.min(n[k] - w.inv[k], s.stash[k], cap - invTotal(w.inv)); if (q > 0) { s.stash[k] -= q; w.inv[k] += q; } }
+        emit(s, { type: 'pickup', staff: true }); s.dirty = true;
       }
-    } else if (fetchF > 0) {
-      w.state = 'toFryer';
-      if (navTo(w, STAFF_SPOTS.friesPickup, sp, dt) && s.fries > 0) {
-        const k = Math.min(fetchF, s.fries, CONFIG.staffCarry - invTotal(w.inv));
-        if (k > 0) { s.fries -= k; w.inv.fries += k; emit(s, { type: 'pickup', staff: true, fries: true }); s.dirty = true; }
+    } else if (room > 0 && miss.length && !(canGive(w.inv, tgt) && miss.every(k => SOURCES[k].have(s) <= 0))) {
+      const k = miss.find(k => SOURCES[k].have(s) > 0) || miss[0], src = SOURCES[k];
+      w.state = src.state;
+      if (navTo(w, src.spot(), sp, dt) && src.have(s) > 0) {
+        const q = Math.min(n[k] - w.inv[k], src.have(s), room);
+        if (q > 0) { src.take(s, q); w.inv[k] += q; emit(s, { type: 'pickup', staff: true, item: k }); s.dirty = true; }
       }
     } else {
       w.state = 'toServe';
@@ -871,7 +982,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
       else { const t = tableOf(tgt); spot = { x: t.x + SEATS[tgt.seat].side * 0.3, z: t.z + 0.95 }; face = Math.PI; }
       const arrived = navTo(w, spot, sp, dt);
       if (forQueue && tgt.path.length) { w.serveT = 0; return; } // müşteri sırada ilerliyor: yerine varınca verilir
-      if (arrived) {
+      if (arrived && canGive(w.inv, tgt)) {
         w.face = face; w.serveT += dt;
         if (w.serveT >= CONFIG.serveTime) {
           w.serveT = 0; giveOne(s, w.inv, tgt);
@@ -909,12 +1020,49 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     }
   }
 
+  // ---- İşten çıkarma ----
+  // kind: 'waiter' (servis elemanı), 'garcon' (garson), 'cook_01', 'cook_02' (aşçılar)
+  const FIRE_UNLOCK = { waiter: 'waiter_01', garcon: 'garcon', cook_01: 'cook_01', cook_02: 'cook_02' };
+  function staffOfKind(s, kind) {
+    if (kind === 'cook_01' || kind === 'cook_02') { const g = kind === 'cook_01' ? 'grill' : 'grill2'; return s.staff.filter(w => w.type === 'cook' && w.grill === g); }
+    return s.staff.filter(w => w.type === kind);
+  }
+  // Tazminat: o çalışanın işe alım fiyatının belli oranı (son alınan seviyenin fiyatı)
+  function severance(s, kind) {
+    const id = FIRE_UNLOCK[kind], u = UNLOCK_BY_ID[id]; if (!u || !done(s, id)) return 0;
+    const st = s.unlocks[id]; st.level--; const price = costOf(s, u); st.level++;
+    return Math.max(0, Math.round(price * CONFIG.severanceRate));
+  }
+  function canFire(s, kind) { return staffOfKind(s, kind).length > 0 && done(s, FIRE_UNLOCK[kind]) && s.wallet >= severance(s, kind); }
+  function fireStaff(s, kind) {
+    if (!canFire(s, kind)) return false;
+    const id = FIRE_UNLOCK[kind], u = UNLOCK_BY_ID[id], pay = severance(s, kind);
+    const list = staffOfKind(s, kind);
+    const w = list.find(o => !o.target && invTotal(o.inv) === 0) || list.find(o => !o.target) || list[list.length - 1];
+    const c = s.customers.find(c => c.reservedBy === 'staff' + w.id); if (c) c.reservedBy = null;
+    // elindekiler bırakma tezgâhına, sığmazsa kaynağına döner
+    for (const k of ITEMS) while (w.inv[k] > 0) {
+      w.inv[k]--;
+      if (stashTotal(s) < CONFIG.stashCap) s.stash[k]++;
+      else if (k === 'burger') s.buffer = Math.min(bufferCap(s), s.buffer + 1);
+      else if (k === 'fries') s.fries = Math.min(fryerCap(s), s.fries + 1);
+      else s.cola = Math.min(colaCap(s), s.cola + 1);
+    }
+    s.staff.splice(s.staff.indexOf(w), 1);
+    const st = s.unlocks[id]; st.level--; st.ever = true; st.acc = 0;
+    st.paid = Math.min(st.paid, Math.max(0, costOf(s, u) - 1));
+    s.wallet -= pay; s.dirty = true;
+    emit(s, { type: 'fire', id: w.id, kind, amount: pay, x: w.x, z: w.z });
+    return true;
+  }
+  const staffCounts = s => ({ waiter: staffOfKind(s, 'waiter').length, garcon: staffOfKind(s, 'garcon').length, cook_01: staffOfKind(s, 'cook_01').length, cook_02: staffOfKind(s, 'cook_02').length });
+
   function resetActors(s) {
     ensureUnlocks(s);
     s.customers.length = 0; s.serveT = 0; s.tableServeT = 0;
     for (const w of s.staff) {
-      s.buffer = Math.min(bufferCap(s), s.buffer + w.inv.burger); s.fries = Math.min(fryerCap(s), s.fries + w.inv.fries);
-      w.inv = { burger: 0, fries: 0 }; w.target = null; w.state = 'idle'; w.atStation = false; w.serveT = 0; w.path = []; w.dest = null;
+      s.buffer = Math.min(bufferCap(s), s.buffer + w.inv.burger); s.fries = Math.min(fryerCap(s), s.fries + w.inv.fries); s.cola = Math.min(colaCap(s), s.cola + (w.inv.cola || 0));
+      w.inv = emptyInv(); w.target = null; w.state = 'idle'; w.atStation = false; w.serveT = 0; w.path = []; w.dest = null;
     }
     resolveCollisions(s);
   }
@@ -932,6 +1080,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     tickUnlocks(s, dt);
     tickProduction(s, dt);
     tickPickup(s, dt);
+    tickStash(s, dt);
     tickCustomers(s, dt);
     tickPlayerServe(s, dt);
     tickPlayerTableServe(s, dt);
@@ -951,14 +1100,14 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
   const TASK_TEXT = {
     waiter_01: 'Servis elemanı al', cook_01: 'Aşçı al, üretim otomatikleşsin', garcon: 'Garson al, masalara servis yapsın',
     grill_buffer_02: 'Tezgâh kapasitesini artır', queue_02: 'Bekleme alanını büyüt', grill_02: 'İkinci ızgarayı kur',
-    cook_02: 'İkinci aşçıyı al', fryer: 'Patates kızartma makinesi kur', expansion_01: 'Restoranı genişlet, yeni salon aç',
+    cook_02: 'İkinci aşçıyı al', fryer: 'Patates kızartma makinesi kur', fridge: 'Kola dolabı kur, kola da sat', expansion_01: 'Restoranı genişlet, yeni salon aç',
     cook_speed: 'Pişirme hızını artır', staff_speed: 'Çalışanları hızlandır', carry: 'Taşıma kapasiteni artır', fryer_cap: 'Fritöz kapasitesini artır', fryer_speed: 'Fritözü hızlandır'
   };
   const LEVEL_TEXT = {
-    cook_speed: n => `Pişirme hızını ${n}. seviyeye çıkar`, staff_speed: n => `Çalışan hızını ${n}. seviyeye çıkar`,
+    waiter_01: n => `${n}. servis elemanını al`, cook_speed: n => `Pişirme hızını ${n}. seviyeye çıkar`, staff_speed: n => `Çalışan hızını ${n}. seviyeye çıkar`,
     carry: n => `Taşıma kapasiteni ${n}. seviyeye çıkar`, fryer_speed: n => `Fritöz hızını ${n}. seviyeye çıkar`, fryer_cap: n => `Fritöz kapasitesini ${n}. seviyeye çıkar`
   };
-  const TASK_ORDER = ['waiter_01', '@table', 'cook_01', 'garcon', 'grill_buffer_02', 'queue_02', 'grill_02', 'cook_02', 'fryer', 'expansion_01', '@tables', 'cook_speed', 'fryer_cap', 'fryer_speed', 'carry', 'staff_speed'];
+  const TASK_ORDER = ['waiter_01', '@table', 'cook_01', 'garcon', 'grill_buffer_02', 'queue_02', 'grill_02', 'cook_02', 'fryer', 'fridge', 'expansion_01', '@tables', 'cook_speed', 'fryer_cap', 'fryer_speed', 'carry', 'staff_speed'];
   function getTask(s) {
     ensureUnlocks(s);
     const z = u => ({ x: u.x, z: u.z });
@@ -1050,12 +1199,13 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     dependsOn, findCycle, WALLS, DOOR_HALF, EXP_ROOM, START_POS, allWalls, boxOf, isExp,
     createGame, serialize, step, getTask, zoneState, getLayout, applyLayout, resetActors, DEFAULT_LAYOUT,
     setDefaults, fryTime, testSave, setRole, moveRole, roleCounts, fryerCap, bufferCap, queueCap, carryCap, cookTime, staffSpeed, hypeBoost, costOf, lvl, maxLevel, maxed, done, prereqsMet,
-    front, onPad, inZone, needs, waitingDiners, invTotal
+    front, onPad, inZone, needs, waitingDiners, invTotal,
+    ITEMS, colaCap, menuItems, severance, canFire, fireStaff, staffCounts, had, priceOf
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Game = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
-window.Game.setDefaults({"version":2,"slots":[[2.8,-1.2],[2.9,-0.3],[3,0.5],[3.05,1.25],[3.1,2.05],[3.15,2.85],[3.2,3.6],[2.85,4.35],[2.05,4.2],[1.15,4],[0.4,4.4]],"exits":[{"x":2.15,"z":-1},{"x":-0.5,"z":4.75}],"hall":[{"x":-3.5,"z":4},{"x":-3.5,"z":0.4},{"x":-6,"z":0.4},{"x":-7.2,"z":0.4}],"stations":{"grill":{"x":-0.75,"z":-4.35,"w":2.4,"d":1,"rot":0},"grill2":{"x":-3.85,"z":-4.35,"w":2.4,"d":1,"rot":0},"shelf":{"x":1.95,"z":-4.35,"w":1.4,"d":1,"rot":0},"counter":{"x":3.95,"z":-0.9,"w":2.4,"d":0.8,"rot":90},"fryer":{"x":5.15,"z":-4.35,"w":1.4,"d":1,"rot":0}},"pads":{"cook":{"x":-0.9,"z":-3.15,"r":0.75},"cook2":{"x":-3.85,"z":-3.15,"r":0.75},"pickup":{"x":2.05,"z":-3.2,"r":0.75},"serve":{"x":5.15,"z":-1.2,"r":0.75},"fryer":{"x":5.1,"z":-3.15,"r":0.7}},"pile":{"x":5.1,"z":0.5,"r":0.6},"staff":{"garconIdle":{"x":0.3,"z":-1.6},"cook":{"x":-0.85,"z":-3.5},"cook2":{"x":-3.85,"z":-3.5},"waiterIdle":{"x":5.35,"z":-2.4},"waiterServe":{"x":4.9,"z":-1.35},"waiterPickup":{"x":2.35,"z":-3.5},"friesPickup":{"x":5.15,"z":-3.55}},"tables":[{"x":-2.05,"z":-1.75,"cost":300,"reveal":0},{"x":-2.05,"z":0,"cost":350,"reveal":0},{"x":-2.05,"z":1.85,"cost":450,"reveal":0},{"x":-2.1,"z":3.55,"cost":500,"reveal":0},{"x":-4.55,"z":3.5,"cost":550,"reveal":0},{"x":-7.65,"z":-4,"cost":600,"reveal":0},{"x":-10.1,"z":-3.95,"cost":650,"reveal":0},{"x":-12.5,"z":-3.9,"cost":700,"reveal":0},{"x":-12.5,"z":-2.1,"cost":750,"reveal":0},{"x":-12.45,"z":1.75,"cost":800,"reveal":0},{"x":-12.45,"z":3.65,"cost":850,"reveal":0},{"x":-9.9,"z":3.7,"cost":900,"reveal":0},{"x":-7.4,"z":3.75,"cost":950,"reveal":0},{"x":-7.4,"z":1.75,"cost":1000,"reveal":0},{"x":-9.9,"z":1.75,"cost":1050,"reveal":0},{"x":-10.05,"z":-2.05,"cost":1100,"reveal":0},{"x":-7.5,"z":-2.1,"cost":1150,"reveal":0},{"x":-4.65,"z":1.7,"cost":1200,"reveal":100},{"x":-4.7,"z":-0.1,"cost":1250,"reveal":200},{"x":-4.7,"z":-1.75,"cost":1300,"reveal":300},{"x":-12.55,"z":-0.2,"cost":1350,"reveal":400},{"x":-10.05,"z":-0.2,"cost":1400,"reveal":500},{"x":-7.45,"z":-0.2,"cost":1450,"reveal":600}],"unlocks":{"shop_01":{"x":0,"z":7,"cost":200,"reveal":0},"grill_01":{"x":0.1,"z":3.55,"cost":250,"reveal":0},"waiter_01":{"x":4.75,"z":2.1,"cost":350,"reveal":0},"cook_01":{"x":0.65,"z":-3.1,"cost":550,"reveal":0},"grill_buffer_02":{"x":5.05,"z":-3.15,"cost":400,"reveal":0},"queue_02":{"x":1.75,"z":1.8,"cost":400,"reveal":0},"garcon":{"x":0.2,"z":-0.15,"cost":500,"reveal":0},"grill_02":{"x":-2.35,"z":-3.2,"cost":700,"reveal":0},"cook_02":{"x":0.65,"z":-3,"cost":650,"reveal":0},"fryer":{"x":3.55,"z":-4.2,"cost":1000,"reveal":0},"expansion_01":{"x":-4.7,"z":-0.1,"cost":2000,"reveal":1000},"cook_speed":{"x":2.15,"z":-1.5,"cost":500,"levels":5,"reveal":0},"staff_speed":{"x":2.2,"z":0.05,"cost":500,"levels":4,"reveal":0},"fryer_speed":{"x":3.55,"z":-3.25,"cost":400,"levels":4,"reveal":0},"fryer_cap":{"x":3.5,"z":-4.2,"cost":450,"levels":5,"reveal":0},"carry":{"x":4.8,"z":3.85,"cost":300,"levels":3,"reveal":0}},"pre":{"queue_02":["cook_01"],"fryer":["grill_02","grill_buffer_02"],"expansion_01":["table_05","fryer","grill_buffer_02"],"cook_speed":["expansion_01"],"staff_speed":["expansion_01"],"fryer_speed":["fryer","fryer_cap"],"fryer_cap":["fryer"],"table_01":["cook_01"],"table_21":["table_20","cook_speed","staff_speed"]},"config":{"startMoney":500,"saleIncome":25,"dineIncome":35,"friesIncome":15,"cookTime":3,"fryTime":3,"fryerCap":4,"fryerCapStep":4,"friesChance":0.4,"carryCap":3,"maxCarry":6,"staffCarry":2,"serveTime":0.5,"patience":30,"playerSpeed":4,"stopSpeed":0.2,"stopDelay":0.25,"payRate":250,"payMaxSeconds":3,"staffSpeed":3,"customerSpeed":2.2,"pickupInterval":0.15,"playerRadius":0.35,"bufferCap":[5,10],"queueCap":[6,11],"spawnInterval":[4,3],"eatTime":10,"dineSpawnInterval":5,"collectInterval":0.05,"hypeFast":0.05,"hypeSlow":0.08,"hypeLost":0.5,"hypeDecay":0.005,"hypeMaxBoost":2,"hypeTaskClear":0.5,"levelCostMult":1.6,"cookSpeedStep":0.2,"staffSpeedStep":0.15,"fryerSpeedStep":0.2,"bossCookBoost":2,"taskCostScale":4000}});
+window.Game.setDefaults({"version":2,"slots":[[2.8,-1.2],[2.9,-0.3],[3,0.5],[3.05,1.25],[3.1,2.05],[3.15,2.85],[3.2,3.6],[2.85,4.35],[2.05,4.2],[1.15,4],[0.4,4.4]],"exits":[{"x":2.15,"z":-1},{"x":-0.5,"z":4.75}],"hall":[{"x":-3.5,"z":4},{"x":-3.5,"z":0.4},{"x":-6,"z":0.4},{"x":-7.2,"z":0.4}],"stations":{"grill":{"x":-0.75,"z":-4.35,"w":2.4,"d":1,"rot":0},"grill2":{"x":-3.85,"z":-4.35,"w":2.4,"d":1,"rot":0},"shelf":{"x":1.95,"z":-4.35,"w":1.4,"d":1,"rot":0},"counter":{"x":3.95,"z":-0.9,"w":2.4,"d":0.8,"rot":90},"fryer":{"x":5.15,"z":-4.35,"w":1.4,"d":1,"rot":0},"fridge":{"x":-5.45,"z":-4.45,"w":0.7,"d":0.7,"rot":0},"stash":{"x":5.6,"z":-0.05,"w":0.8,"d":0.5,"rot":90}},"pads":{"cook":{"x":-0.9,"z":-3.15,"r":0.75},"cook2":{"x":-3.85,"z":-3.15,"r":0.75},"pickup":{"x":2.05,"z":-3.2,"r":0.75},"serve":{"x":5.15,"z":-1.2,"r":0.75},"fryer":{"x":5.1,"z":-3.15,"r":0.7},"fridge":{"x":-5.4,"z":-3.35,"r":0.45},"stash":{"x":4.85,"z":0.0,"r":0.45}},"pile":{"x":5.15,"z":1.25,"r":0.6},"staff":{"garconIdle":{"x":0.3,"z":-1.6},"cook":{"x":-0.85,"z":-3.5},"cook2":{"x":-3.85,"z":-3.5},"waiterIdle":{"x":5.35,"z":-2.4},"waiterServe":{"x":4.9,"z":-1.35},"waiterPickup":{"x":2.35,"z":-3.5},"friesPickup":{"x":5.15,"z":-3.55},"colaPickup":{"x":-5.4,"z":-3.55},"stashPickup":{"x":4.9,"z":0.0}},"tables":[{"x":-2.05,"z":-1.75,"cost":300,"reveal":0},{"x":-2.05,"z":0,"cost":350,"reveal":0},{"x":-2.05,"z":1.85,"cost":450,"reveal":0},{"x":-2.1,"z":3.55,"cost":500,"reveal":0},{"x":-4.55,"z":3.5,"cost":550,"reveal":0},{"x":-7.65,"z":-4,"cost":600,"reveal":0},{"x":-10.1,"z":-3.95,"cost":650,"reveal":0},{"x":-12.5,"z":-3.9,"cost":700,"reveal":0},{"x":-12.5,"z":-2.1,"cost":750,"reveal":0},{"x":-12.45,"z":1.75,"cost":800,"reveal":0},{"x":-12.45,"z":3.65,"cost":850,"reveal":0},{"x":-9.9,"z":3.7,"cost":900,"reveal":0},{"x":-7.4,"z":3.75,"cost":950,"reveal":0},{"x":-7.4,"z":1.75,"cost":1000,"reveal":0},{"x":-9.9,"z":1.75,"cost":1050,"reveal":0},{"x":-10.05,"z":-2.05,"cost":1100,"reveal":0},{"x":-7.5,"z":-2.1,"cost":1150,"reveal":0},{"x":-4.65,"z":1.7,"cost":1200,"reveal":100},{"x":-4.7,"z":-0.1,"cost":1250,"reveal":200},{"x":-4.7,"z":-1.75,"cost":1300,"reveal":300},{"x":-12.55,"z":-0.2,"cost":1350,"reveal":400},{"x":-10.05,"z":-0.2,"cost":1400,"reveal":500},{"x":-7.45,"z":-0.2,"cost":1450,"reveal":600}],"unlocks":{"shop_01":{"x":0,"z":7,"cost":200,"reveal":0},"grill_01":{"x":0.1,"z":3.55,"cost":250,"reveal":0},"waiter_01":{"x":4.75,"z":2.65,"cost":350,"reveal":0,"levels":3},"cook_01":{"x":0.65,"z":-3.1,"cost":550,"reveal":0},"grill_buffer_02":{"x":5.05,"z":-3.15,"cost":400,"reveal":0},"queue_02":{"x":1.75,"z":1.8,"cost":400,"reveal":0},"garcon":{"x":0.2,"z":-0.15,"cost":500,"reveal":0},"grill_02":{"x":-2.35,"z":-3.2,"cost":700,"reveal":0},"cook_02":{"x":0.65,"z":-3,"cost":650,"reveal":0},"fryer":{"x":3.55,"z":-4.2,"cost":1000,"reveal":0},"expansion_01":{"x":-4.7,"z":-0.1,"cost":2000,"reveal":1000},"cook_speed":{"x":2.15,"z":-1.5,"cost":500,"levels":5,"reveal":0},"staff_speed":{"x":2.2,"z":0.05,"cost":500,"levels":4,"reveal":0},"fryer_speed":{"x":3.55,"z":-3.25,"cost":400,"levels":4,"reveal":0},"fryer_cap":{"x":3.5,"z":-4.2,"cost":450,"levels":5,"reveal":0},"carry":{"x":4.8,"z":4.05,"cost":300,"levels":3,"reveal":0},"fridge":{"x":-5.25,"z":-3.35,"cost":900,"reveal":0}},"pre":{"queue_02":["cook_01"],"fryer":["grill_02","grill_buffer_02"],"expansion_01":["table_05","fryer","grill_buffer_02"],"cook_speed":["expansion_01"],"staff_speed":["expansion_01"],"fryer_speed":["fryer","fryer_cap"],"fryer_cap":["fryer"],"table_01":["cook_01"],"table_21":["table_20","cook_speed","staff_speed"]},"config":{"startMoney":500,"saleIncome":25,"dineIncome":35,"friesIncome":15,"cookTime":3,"fryTime":3,"fryerCap":4,"fryerCapStep":4,"friesChance":0.4,"carryCap":3,"maxCarry":6,"staffCarry":2,"serveTime":0.5,"patience":30,"playerSpeed":4,"stopSpeed":0.2,"stopDelay":0.25,"payRate":250,"payMaxSeconds":3,"staffSpeed":3,"customerSpeed":2.2,"pickupInterval":0.15,"playerRadius":0.35,"bufferCap":[5,10],"queueCap":[6,11],"spawnInterval":[4,3],"eatTime":10,"dineSpawnInterval":5,"collectInterval":0.05,"hypeFast":0.05,"hypeSlow":0.08,"hypeLost":0.5,"hypeDecay":0.005,"hypeMaxBoost":2,"hypeTaskClear":0.5,"levelCostMult":1.6,"cookSpeedStep":0.2,"staffSpeedStep":0.15,"fryerSpeedStep":0.2,"bossCookBoost":2,"taskCostScale":4000,"colaIncome":10,"colaTime":2,"colaCap":6,"stashCap":8,"orderMix":[0.45,0.35,0.2],"severanceRate":0.5}});
 
 </script>
 <script>
@@ -1132,10 +1282,12 @@ function flat(w, d, mat, x, z, y = 0.01) {
   const m = new T.Mesh(new T.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); return m;
 }
 const FONT = "'Baloo 2', system-ui, sans-serif";
+const COLA_SVG = '<svg viewBox="0 0 24 24"><path d="M13 1.5l-1 5" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/><path d="M6.5 7h11l-1.6 14.5H8.1z" fill="#d93a2b"/><path d="M6.2 6h11.6v2H6.2z" fill="#f4f4f4"/><path d="M7.4 12.5h9.2l-.3 3H7.7z" fill="#fff"/></svg>';
+const ITEM_ICON = k => (k === 'burger' ? BURGER_ICON : k === 'fries' ? FRIES_SVG : COLA_SVG);
 const FRIES_SVG = '<svg viewBox="0 0 24 24"><path d="M7 4l1 7M10 3v8M13 3.5v7.5M16 4l-1 7" stroke="#ffd34d" stroke-width="2" stroke-linecap="round"/><path d="M5 10h14l-2 11H7z" fill="#e2463b"/><path d="M9 14q3 3 6 0" stroke="#fff" stroke-width="1.4" fill="none"/></svg>';
 function orderHTML(c) {
-  const items = []; for (const k of ['burger', 'fries']) for (let i = 0; i < c.order[k]; i++) items.push([k, i < c.got[k]]);
-  return '<div>' + items.map(([k, got]) => `<span class="oi${got ? ' got' : ''}">${k === 'burger' ? BURGER_ICON : FRIES_SVG}</span>`).join('') + '</div><i></i>';
+  const items = []; for (const k of G.ITEMS) for (let i = 0; i < (c.order[k] || 0); i++) items.push([k, i < (c.got[k] || 0)]);
+  return '<div>' + items.map(([k, got]) => `<span class="oi${got ? ' got' : ''}">${ITEM_ICON(k)}</span>`).join('') + '</div><i></i>';
 }
 const BURGER_SVG = '<div><svg viewBox="0 0 24 24"><path d="M3 11a9 7 0 0 1 18 0z" fill="#e8a54e"/><circle cx="9" cy="7" r=".7" fill="#fff3d0"/><circle cx="13" cy="6" r=".7" fill="#fff3d0"/><circle cx="15.5" cy="8.5" r=".7" fill="#fff3d0"/><path d="M2.5 12.2h19l-2 1.6-2-1-2 1-2-1-2 1-2-1-2 1-2-1z" fill="#6cbf45"/><rect x="3" y="13.4" width="18" height="3.2" rx="1.6" fill="#6b3418"/><path d="M4 16.4h16l-3 2.2z" fill="#ffcf3a"/><rect x="3.5" y="17.2" width="17" height="3.3" rx="1.6" fill="#e0a04f"/></svg></div>';
 const BURGER_ICON = BURGER_SVG.slice(5, -6);
@@ -1201,9 +1353,9 @@ const standBoard = new T.Mesh(new T.BoxGeometry(2.5, 0.62, 0.1), [M('#e2463b'), 
 standBoard.position.set(0, 1.5, 0); standBoard.rotation.x = -0.55; standBoard.castShadow = true; standSign.add(standBoard);
 let signAlpha = 1;
 // Menü panosu (arka duvar)
-const menuTex = canvasTex(256, 160, (g, w, h) => {
+const menuTex = canvasTex(256, 176, (g, w, h) => {
   g.fillStyle = '#2e2a26'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2b52e'; g.font = `800 34px ${FONT}`; g.textAlign = 'center'; g.fillText('MENÜ', w / 2, 44);
-  g.fillStyle = '#fff3d6'; g.font = `700 21px ${FONT}`; g.fillText('Hamburger  25 ₺', w / 2, 80); g.fillText('Masada  35 ₺', w / 2, 108); g.fillText('+ Patates  15 ₺', w / 2, 136);
+  g.fillStyle = '#fff3d6'; g.font = `700 19px ${FONT}`; [`Hamburger  ${C.saleIncome} ₺`, `Patates  ${C.friesIncome} ₺`, `Kola  ${C.colaIncome} ₺`, `Masada  +${Math.max(0, C.dineIncome - C.saleIncome)} ₺`].forEach((t, i) => g.fillText(t, w / 2, 74 + i * 24));
 });
 const menuMesh = new T.Mesh(new T.PlaneGeometry(1.4, 0.9), new T.MeshLambertMaterial({ map: menuTex }));
 menuMesh.position.set(-2.97, 1.75, -4.84); scene.add(menuMesh);
@@ -1256,6 +1408,29 @@ function friesBox() {
   for (let i = 0; i < 7; i++) { const st = new T.Mesh(new T.BoxGeometry(0.035, 0.16, 0.035), friesStickMat); st.position.set(((i * 37) % 5 - 2) * 0.035, 0.24 + (i % 3) * 0.02, ((i * 53) % 3 - 1) * 0.04); st.rotation.z = ((i % 3) - 1) * 0.15; g.add(st); }
   return g;
 }
+// Kola (kırmızı bardak, beyaz bant, pipet)
+const colaCupGeo = new T.CylinderGeometry(0.1, 0.075, 0.24, 14), colaLidGeo = new T.CylinderGeometry(0.105, 0.105, 0.025, 14), colaBandGeo = new T.CylinderGeometry(0.093, 0.088, 0.05, 14), strawGeo = new T.CylinderGeometry(0.012, 0.012, 0.16, 6);
+function colaCup() {
+  const g = new T.Group();
+  const cup = new T.Mesh(colaCupGeo, M('#d93a2b')); cup.position.y = 0.12; cup.castShadow = true; g.add(cup);
+  const band = new T.Mesh(colaBandGeo, M('#ffffff')); band.position.y = 0.12; g.add(band);
+  const lid = new T.Mesh(colaLidGeo, M('#f4f4f4')); lid.position.y = 0.25; g.add(lid);
+  const st = new T.Mesh(strawGeo, M('#ffffff')); st.position.set(0.03, 0.32, 0); st.rotation.z = -0.25; g.add(st);
+  return g;
+}
+// Kola dolabı (cam kapaklı, içindeki şişeler stok kadar görünür)
+const fridgeG = hidden(new T.Group()); fridgeG.position.set(ST.fridge.x, 0, ST.fridge.z);
+box(0.7, 1.9, 0.7, '#d93a2b', 0, 0.95, 0, fridgeG); box(0.56, 1.5, 0.03, '#bfe4f2', 0, 1.0, 0.34, fridgeG);
+box(0.62, 0.22, 0.04, '#ffffff', 0, 1.9 - 0.12, 0.35, fridgeG); box(0.04, 0.5, 0.06, '#e9e9e9', 0.24, 1.0, 0.38, fridgeG);
+const fridgeLogo = new T.Mesh(new T.PlaneGeometry(0.5, 0.16), new T.MeshBasicMaterial({ map: canvasTex(256, 80, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#d93a2b'; g.font = `800 56px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('KOLA', w / 2, h / 2 + 4); }) }));
+fridgeLogo.position.set(0, 1.78, 0.375); fridgeG.add(fridgeLogo);
+for (const y of [0.55, 1.0, 1.42]) box(0.52, 0.02, 0.5, '#e9f4f8', 0, y - 0.02, 0.05, fridgeG);
+const bottleGeo = new T.CylinderGeometry(0.045, 0.05, 0.22, 8);
+const fridgeBottles = []; for (let i = 0; i < 18; i++) { const b = new T.Mesh(bottleGeo, M('#5a1a10')); b.position.set(-0.18 + (i % 6) * 0.072, [0.55, 1.0, 1.42][Math.floor(i / 6)] + 0.11, 0.18); b.visible = false; fridgeG.add(b); fridgeBottles.push(b); }
+// Bırakma tezgâhı (kasanın yanı): üstünde bırakılan ürünler görünür
+const stashG = hidden(new T.Group()); stashG.position.set(ST.stash.x, 0, ST.stash.z);
+box(0.8, 0.9, 0.5, '#c47a3c', 0, 0.45, 0, stashG); box(0.88, 0.06, 0.58, '#e9c08a', 0, 0.93, 0, stashG);
+const stashItems = []; for (let i = 0; i < 12; i++) { const slot = new T.Group(); slot.position.set(-0.27 + (i % 4) * 0.18, 0.96 + Math.floor(i / 4) * 0.27, (Math.floor(i / 4) % 2) * 0.06 - 0.03); const b = burger(); b.scale.setScalar(0.62); const f = friesBox(); f.scale.setScalar(0.62); const c = colaCup(); c.scale.setScalar(0.75); slot.add(b, f, c); slot.userData = { b, f, c }; slot.visible = false; stashG.add(slot); stashItems.push(slot); }
 // Fritöz
 const fryerG = hidden(new T.Group()); fryerG.position.set(ST.fryer.x, 0, ST.fryer.z);
 box(1.4, 0.85, 1.0, '#9aa4ad', 0, 0.425, 0, fryerG); box(1.5, 0.05, 1.05, '#c9d1d6', 0, 0.87, 0, fryerG);
@@ -1288,7 +1463,7 @@ function padMesh(pad, label) {
   const m = new T.Mesh(new T.PlaneGeometry(pad.r * 2, pad.r * 2), new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
   m.rotation.x = -Math.PI / 2; m.position.set(pad.x, 0.02, pad.z); m.visible = false; scene.add(m); m.userData.tex = tex; return m;
 }
-const pads = { cook: padMesh(G.PADS.cook, 'PİŞİR'), cook2: padMesh(G.PADS.cook2, 'PİŞİR'), pickup: padMesh(G.PADS.pickup, 'AL'), serve: padMesh(G.PADS.serve, 'SERVİS'), fryer: padMesh(G.PADS.fryer, 'PATATES') };
+const pads = { cook: padMesh(G.PADS.cook, 'PİŞİR'), cook2: padMesh(G.PADS.cook2, 'PİŞİR'), pickup: padMesh(G.PADS.pickup, 'AL'), serve: padMesh(G.PADS.serve, 'SERVİS'), fryer: padMesh(G.PADS.fryer, 'PATATES'), fridge: padMesh(G.PADS.fridge, 'KOLA'), stash: padMesh(G.PADS.stash, 'BIRAK') };
 // Masalar ve sandalyeler
 const tableGroups = {}, seatFood = [];
 function tableGroup(id) {
@@ -1308,8 +1483,9 @@ function tableGroup(id) {
 function seatMeal(i) {
   if (!seatFood[i]) {
     const grp = new T.Group(); scene.add(grp); grp.visible = false;
-    cyl(0.24, 0.02, '#ffffff', 0, 0.82, 0, grp); const b = burger(); b.position.y = 0.83; grp.add(b);
+    cyl(0.24, 0.02, '#ffffff', 0, 0.82, 0, grp); const b = burger(); b.position.y = 0.83; grp.add(b); grp.userData.burger = b;
     const f = friesBox(); f.scale.setScalar(0.7); f.position.set(0, 0.83, -0.28); grp.add(f); grp.userData.fries = f;
+    const c = colaCup(); c.scale.setScalar(0.85); c.position.set(0, 0.83, 0.27); grp.add(c); grp.userData.cola = c;
     seatFood[i] = grp;
   }
   const st = G.SEATS[i], tb = G.UNLOCK_BY_ID[st.table];
@@ -1329,7 +1505,7 @@ for (let i = 0; i < 48; i++) {
   const band = new T.Mesh(new T.BoxGeometry(0.06, 0.072, 0.195), bandMat); m.add(band);
   m.visible = false; scene.add(m); cashBricks.push(m);
 }
-const SHOW_ON = { grill_01: [grill, shelf, counter, pads.cook, pads.pickup, pads.serve, cashPad], grill_buffer_02: [shelfExt], grill_02: [grills.grill2.g, pads.cook2], fryer: [fryerG, pads.fryer] };
+const SHOW_ON = { grill_01: [grill, shelf, counter, stashG, pads.cook, pads.pickup, pads.serve, pads.stash, cashPad], fridge: [fridgeG, pads.fridge], grill_buffer_02: [shelfExt], grill_02: [grills.grill2.g, pads.cook2], fryer: [fryerG, pads.fryer] };
 const showFor = id => (G.UNLOCK_BY_ID[id] && G.UNLOCK_BY_ID[id].table ? [tableGroup(id)] : SHOW_ON[id] || []);
 
 // ---------- Yatırım alanları ----------
@@ -1380,18 +1556,18 @@ function person(shirt, skin, hat) {
   const tray = new T.Group(); tray.position.set(0, 0.98, 0.42); g.add(tray);
   cyl(0.27, 0.03, '#f4f4f4', 0, 0, 0, tray);
   // 6 taşıma yuvası: her yuvada bir hamburger ya da bir patates gösterilir
-  const stack = [0, 1, 2, 3, 4, 5].map(i => { const b = burger(); b.position.y = 0.02 + i * 0.25; b.rotation.y = i * 0.7; tray.add(b); const f = friesBox(); f.position.y = 0.02 + i * 0.25; tray.add(f); return { b, f }; });
+  const stack = [0, 1, 2, 3, 4, 5].map(i => { const b = burger(); b.position.y = 0.02 + i * 0.25; b.rotation.y = i * 0.7; tray.add(b); const f = friesBox(); f.position.y = 0.02 + i * 0.25; tray.add(f); const c = colaCup(); c.position.y = 0.02 + i * 0.25; tray.add(c); return { b, f, c }; });
   g.userData = { legs, arms, tray, stack, phase: Math.random() * 6 };
   scene.add(g); return g;
 }
 function animPerson(g, moving, inv, dt, speed = 1, seated = false) {
-  const nb = inv ? inv.burger : 0, carry = inv ? inv.burger + inv.fries : 0;
+  const nb = inv ? inv.burger : 0, nf = inv ? nb + inv.fries : 0, carry = inv ? nf + (inv.cola || 0) : 0;
   const u = g.userData;
   u.phase += dt * (moving ? 10 * speed : 0);
   const sw = moving ? Math.sin(u.phase) * 0.6 : 0;
   u.legs[0].rotation.x = seated ? -1.5 : sw; u.legs[1].rotation.x = seated ? -1.5 : -sw;
   u.tray.visible = carry > 0;
-  u.stack.forEach((p, i) => { p.b.visible = i < nb; p.f.visible = i >= nb && i < carry; });
+  u.stack.forEach((p, i) => { p.b.visible = i < nb; p.f.visible = i >= nb && i < nf; p.c.visible = i >= nf && i < carry; });
   if (carry > 0) { u.arms[0].rotation.x = u.arms[1].rotation.x = -1.25; }
   else { u.arms[0].rotation.x = -sw * 0.8; u.arms[1].rotation.x = sw * 0.8; }
   g.position.y = moving ? Math.abs(Math.sin(u.phase)) * 0.05 : 0;
@@ -1468,7 +1644,7 @@ addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 addEventListener('blur', () => keys.clear());
 const joyEl = $('joy'), knob = joyEl.firstElementChild;
 // Yakınlaştırma: tekerlek, +/- tuşları, iki parmakla kıstırma, ekran düğmeleri
-const ZMIN = 0.55, ZMAX = 1.8, ZOOM_KEY = 'kofte_tycoon_zoom';
+const ZMIN = 0.3, ZMAX = 2.0, ZOOM_KEY = 'kofte_tycoon_zoom';
 let zoom = 1; try { const z = parseFloat(localStorage.getItem(ZOOM_KEY)); if (z >= ZMIN && z <= ZMAX) zoom = z; } catch (e) {}
 let zoomNow = zoom, zoomSaveT = null;
 function setZoom(z) { zoom = Math.max(ZMIN, Math.min(ZMAX, z)); clearTimeout(zoomSaveT); zoomSaveT = setTimeout(() => { try { localStorage.setItem(ZOOM_KEY, String(zoom.toFixed(3))); } catch (e) {} }, 300); }
@@ -1527,7 +1703,19 @@ function togglePause(force) {
 }
 $('pauseBtn').onclick = () => togglePause(true);
 // Ekip paneli
+const FIRE_KINDS = [['waiter', 'Servis elemanı'], ['garcon', 'Garson'], ['cook_01', 'Aşçı (1. ızgara)'], ['cook_02', 'İkinci aşçı']];
+function fireRefresh() {
+  const cnt = G.staffCounts(S), rows = FIRE_KINDS.filter(([k]) => cnt[k] > 0);
+  $('fireBox').hidden = !rows.length;
+  $('fireList').innerHTML = rows.map(([k, nm]) => { const pay = G.severance(S, k), can = G.canFire(S, k);
+    return `<div class="fr"><div><b>${nm} · ${cnt[k]}</b><small>Tazminat ${fmt(pay)} ₺${can ? '' : ' · paran yetmiyor'}</small></div><button data-k="${k}"${can ? '' : ' disabled'}>Birini kov</button></div>`; }).join('');
+  for (const b of $('fireList').querySelectorAll('button')) b.onclick = () => {
+    if (!b.dataset.arm) { for (const o of $('fireList').querySelectorAll('button')) { delete o.dataset.arm; o.textContent = 'Birini kov'; } b.dataset.arm = '1'; b.textContent = 'Emin misin?'; return; }
+    if (G.fireStaff(S, b.dataset.k)) { handleEvents(); writeSave(); } teamRefresh();
+  };
+}
 function teamRefresh() {
+  fireRefresh();
   const rc = G.roleCounts(S); $('teamQ').textContent = rc.queue; $('teamD').textContent = rc.dine;
   $('toQueue').disabled = rc.dine === 0; $('toDine').disabled = rc.queue === 0;
   $('teamNote').textContent = !G.TABLES.some(tb => G.done(S, tb.id)) && rc.dine ? 'Henüz masa yok; masalardaki garsonlar boş bekler.' : rc.queue === 0 ? 'Kasada kimse yok; kasaya sen servis yapmalısın.' : '';
@@ -1574,7 +1762,7 @@ function onUnlock(ev) {
   for (const g of showFor(ev.id)) { g.visible = true; g.scale.setScalar(0.01); pop.push({ g, t: 0 }); }
   if (ev.id === 'shop_01') { roofFade = 1; shutterUp = 1; }
   if (ev.id === 'expansion_01') { expRoom.visible = true; buildLeftWall(true); burst(-6, G.HALL[2].z); burst(-10, 0); }
-  if (ev.level > 1 || ev.id === 'garcon') floatText(ev.id === 'garcon' ? 'Yeni garson!' : 'Seviye ' + ev.level + '!', ev.x, ev.z);
+  if (ev.level > 1 || ev.id === 'garcon') floatText(ev.id === 'garcon' ? 'Yeni garson!' : ev.id === 'waiter_01' ? 'Yeni servis elemanı!' : 'Seviye ' + ev.level + '!', ev.x, ev.z);
   writeSave();
 }
 let hypePulse = 0, roofFade = 0, shutterUp = 0, moneyShown = S.wallet, bumpT = 0;
@@ -1591,6 +1779,8 @@ function handleEvents() {
     else if (ev.type === 'hypeTask') { sfx.bad(); vib(60); }
     else if (ev.type === 'hypeRecovered') { sfx.unlock(); floatText('Popülerlik geri geldi!', S.player.x, S.player.z); }
     else if (ev.type === 'role') { const w = S.staff.find(o => o.id === ev.id); if (w) floatText(ev.role === 'queue' ? 'Kasaya geçti' : 'Masalara geçti', w.x, w.z); }
+    else if (ev.type === 'fire') { const m = staffMeshes.get(ev.id); if (m) { scene.remove(m); staffMeshes.delete(ev.id); } burst(ev.x, ev.z); sfx.bad(); floatText('Kovuldu · -' + fmt(ev.amount) + ' ₺', ev.x, ev.z, true); }
+    else if (ev.type === 'drop') sfx.pick();
     else if (ev.type === 'fast') { floatText('Hızlı!', ev.x, ev.z, false, 'fast'); hypePulse = 0.4; }
     else if (ev.type === 'slow') floatText('Çok bekledi', ev.x, ev.z, true);
     else if (ev.type === 'pickup' && !ev.staff) sfx.pick();
@@ -1601,7 +1791,7 @@ function handleEvents() {
 
 // ---------- Yerleşim (admin.html ile düzenlenir) ----------
 function applyLayoutVisuals() {
-  for (const [g, k] of [[grill, 'grill'], [grills.grill2.g, 'grill2'], [fryerG, 'fryer'], [shelf, 'shelf'], [counter, 'counter'], [shelfExt, 'shelf']]) { const st = ST[k]; g.position.x = st.x; g.position.z = st.z; g.rotation.y = (st.rot || 0) * Math.PI / 180; }
+  for (const [g, k] of [[grill, 'grill'], [grills.grill2.g, 'grill2'], [fryerG, 'fryer'], [shelf, 'shelf'], [counter, 'counter'], [shelfExt, 'shelf'], [fridgeG, 'fridge'], [stashG, 'stash']]) { const st = ST[k]; g.position.x = st.x; g.position.z = st.z; g.rotation.y = (st.rot || 0) * Math.PI / 180; }
   for (const k in pads) { pads[k].position.x = G.PADS[k].x; pads[k].position.z = G.PADS[k].z; }
   cashPad.position.x = P.x; cashPad.position.z = P.z;
   cashBricks.forEach(b => { b.position.x = P.x + b.userData.o[0]; b.position.z = P.z + b.userData.o[1]; });
@@ -1665,7 +1855,7 @@ function frame(now) {
   }
   const eating = new Map(S.customers.filter(c => c.kind === 'dine' && c.served && c.state === 'dine').map(c => [c.seat, c]));
   seatFood.forEach((f, i) => { if (!eating.has(i)) f.visible = false; });
-  for (const [i, c] of eating) { const f = seatMeal(i); f.visible = true; f.userData.fries.visible = c.order.fries > 0; }
+  for (const [i, c] of eating) { const f = seatMeal(i); f.visible = true; f.userData.burger.visible = c.order.burger > 0; f.userData.fries.visible = c.order.fries > 0; f.userData.cola.visible = c.order.cola > 0; }
   for (const [id, m] of custMeshes) if (!alive.has(id)) { m.visible = false; custPool.push(m); custMeshes.delete(id); }
 
   // Çalışanlar
@@ -1684,6 +1874,7 @@ function frame(now) {
     if (w.type === 'cook' && w.atStation && S.cooking[w.grill]) { m.userData.arms[0].rotation.x = -1.1 + Math.sin(t * 12) * 0.3; m.userData.arms[1].rotation.x = -1.1 - Math.sin(t * 12) * 0.3; }
   }
 
+  if (staffMeshes.size > S.staff.length) { const ids = new Set(S.staff.map(w => w.id)); for (const [id, m] of staffMeshes) if (!ids.has(id)) { scene.remove(m); staffMeshes.delete(id); } }
   // Istasyonlar
   const ct = G.cookTime(S);
   for (const key in grills) {
@@ -1701,6 +1892,16 @@ function frame(now) {
     setHTML(e, `Patates ${S.fries}/${fc}`); place(e, ST.fryer.x, 1.9, ST.fryer.z);
   }
   shelfStack.forEach((p, i) => p.visible = i < S.buffer);
+  if (G.done(S, 'fridge')) {
+    fridgeBottles.forEach((b, i) => b.visible = i < S.cola);
+    const cc = G.colaCap(S), e = label('cola', 'count'); e.className = 'lb count' + (S.cola >= cc ? ' max' : '');
+    setHTML(e, `Kola ${S.cola}/${cc}`); place(e, ST.fridge.x, 2.3, ST.fridge.z);
+  }
+  if (G.done(S, 'grill_01')) {
+    const order = []; for (const k of G.ITEMS) for (let i = 0; i < S.stash[k]; i++) order.push(k);
+    stashItems.forEach((sl, i) => { const k = order[i]; sl.visible = !!k; if (k) { sl.userData.b.visible = k === 'burger'; sl.userData.f.visible = k === 'fries'; sl.userData.c.visible = k === 'cola'; } });
+    if (order.length) { const e = label('stash', 'count' + (order.length >= C.stashCap ? ' max' : '')); e.className = 'lb count' + (order.length >= C.stashCap ? ' max' : ''); setHTML(e, `Tezgâh ${order.length}/${C.stashCap}`); place(e, ST.stash.x, 1.75, ST.stash.z); }
+  }
   for (const s of smoke) if (s.life > 0) { s.life -= dt; s.m.position.y += dt * 0.8; s.m.scale.setScalar(1 + (1.4 - s.life)); s.m.material.opacity = Math.max(0, s.life * 0.3); if (s.life <= 0) s.m.visible = false; }
   if (G.done(S, 'grill_01')) {
     const cap = G.bufferCap(S), e = label('shelf', 'count' + (S.buffer >= cap ? ' max' : ''));
@@ -1722,7 +1923,7 @@ function frame(now) {
     if (!show) { if (zones[u.id]) zones[u.id].mesh.visible = false; continue; }
     const z = zoneOf(u); z.mesh.visible = true;
     const cost = G.costOf(S, u), lv = G.lvl(S, u.id), mx = G.maxLevel(u);
-    const sub = u.id === 'garcon' ? (lv + 1) + '. garson' : mx > 1 ? `Seviye ${lv + 1}/${mx}` : '';
+    const sub = u.id === 'garcon' ? (lv + 1) + '. garson' : u.id === 'waiter_01' ? `${lv + 1}. eleman (${lv + 1}/${mx})` : mx > 1 ? `Seviye ${lv + 1}/${mx}` : '';
     const remaining = cost - st.paid, afford = S.wallet >= remaining, active = state === 'Paying';
     const key = `${st.paid}|${cost}|${sub}|${afford}|${active}|${fontsReady}`;
     if (key !== z.key) { z.key = key; drawZone(z, st.paid, cost, afford, active, sub); }
@@ -1761,7 +1962,7 @@ function frame(now) {
   if (moneyShown !== S.wallet) { moneyShown += Math.sign(S.wallet - moneyShown) * Math.max(1, Math.ceil(Math.abs(S.wallet - moneyShown) * Math.min(1, dt * 12))); if (Math.abs(moneyShown - S.wallet) < 1) moneyShown = S.wallet; }
   $('money').textContent = fmt(Math.round(moneyShown));
   bumpT -= dt; $('wallet').classList.toggle('bump', bumpT > 0);
-  $('teamBtn').hidden = !S.staff.some(w => w.role);
+  $('teamBtn').hidden = !S.staff.length;
   const hy = $('hype'); hy.hidden = !G.done(S, 'grill_01');
   hy.querySelector('i').style.width = Math.round(S.hype * 100) + '%';
   hy.querySelector('em').textContent = 'x' + G.hypeBoost(S).toFixed(1).replace('.', ',');
@@ -1770,9 +1971,11 @@ function frame(now) {
   $('stats').textContent = S.totalSales ? `${fmt(S.totalSales)} satış${S.lost ? ` · ${S.lost} müşteri kaçtı` : ''}` : '';
 
   // Kamera
-  const px = S.player.x, cx = camXFactor >= 1 ? px : px < -6 ? -10 : px * camXFactor; // telefonda salon ortalanır
+  // telefonda salon ortalanır; yakınlaştırdıkça kamera oyuncuyu doğrudan takip eder
+  const zk = Math.max(0, Math.min(1, (1 - zoomNow) / 0.45)), lerp = (a, b, k) => a + (b - a) * k;
+  const px = S.player.x, cx = camXFactor >= 1 ? px : lerp(px < -6 ? -10 : px * camXFactor, px, zk);
   // dik telefonda arka duvarın ötesine (boşluğa) bakmasın
-  const cz = camXFactor < 1 ? Math.max(S.player.z - 0.6, -1.2) : S.player.z - 0.6;
+  const cz = camXFactor < 1 ? lerp(Math.max(S.player.z - 0.6, -1.2), S.player.z - 0.6, zk) : S.player.z - 0.6;
   camTarget.lerp(v3.set(cx, 0, cz), 1 - Math.exp(-dt * 6));
   zoomNow += (zoom - zoomNow) * Math.min(1, dt * 10); camera.position.copy(camTarget).addScaledVector(camOff, zoomNow); 
   camera.lookAt(camTarget);
@@ -1785,7 +1988,7 @@ if (document.fonts) document.fonts.load(`800 32px 'Baloo 2'`).then(() => { fonts
 function signRedraw() {
   const redraw = (tex, fn) => { const c = tex.image, g = c.getContext('2d'); fn(g, c.width, c.height); tex.needsUpdate = true; };
   redraw(signTex, drawSign);
-  redraw(menuTex, (g, w, h) => { g.fillStyle = '#2e2a26'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2b52e'; g.font = `800 34px ${FONT}`; g.textAlign = 'center'; g.fillText('MENÜ', w / 2, 44); g.fillStyle = '#fff3d6'; g.font = `700 21px ${FONT}`; g.fillText('Hamburger  25 ₺', w / 2, 80); g.fillText('Masada  35 ₺', w / 2, 108); g.fillText('+ Patates  15 ₺', w / 2, 136); });
+  redraw(menuTex, (g, w, h) => { g.fillStyle = '#2e2a26'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2b52e'; g.font = `800 34px ${FONT}`; g.textAlign = 'center'; g.fillText('MENÜ', w / 2, 44); g.fillStyle = '#fff3d6'; g.font = `700 19px ${FONT}`; [`Hamburger  ${C.saleIncome} ₺`, `Patates  ${C.friesIncome} ₺`, `Kola  ${C.colaIncome} ₺`, `Masada  +${Math.max(0, C.dineIncome - C.saleIncome)} ₺`].forEach((t, i) => g.fillText(t, w / 2, 74 + i * 24)); });
 }
 requestAnimationFrame(frame);
 }
