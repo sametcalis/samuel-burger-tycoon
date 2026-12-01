@@ -157,6 +157,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
 .btn.alt2{background:#2d1f14;color:#ffd34d;box-shadow:0 4px 0 #120b06}
 .gameSub{font-size:14px;font-weight:800;color:#a0603a;letter-spacing:.06em;text-transform:uppercase;margin:-4px 0 6px}
 .shopTag{font-size:15px;font-weight:800;color:#e2463b;margin-bottom:-4px}
+.backBtn{display:block;border:0;background:#f3e3c3;color:var(--ink);font:inherit;font-weight:800;font-size:15px;border-radius:999px;padding:6px 14px;margin:0 0 6px;cursor:pointer;box-shadow:0 2px 0 #cfb88f}
 .modeNote{font-size:12px;color:#8a6a50;margin:8px 0 0}
 .btn[hidden],.card [hidden]{display:none!important}
 #introOv li span:first-of-type{margin-right:auto}
@@ -209,6 +210,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
 </div>
 <div class="ov" id="mapOv" hidden>
   <div class="card">
+    <button class="backBtn" id="mapHome" aria-label="Ana menüye dön">‹ Ana menü</button>
     <h2 id="mapTitle">Leveller</h2>
     <div class="totalStars" id="mapStars"></div>
     <div class="lvgrid" id="lvGrid"></div>
@@ -2091,6 +2093,7 @@ $('pRetry').onclick = () => { if (S.lv) { togglePause(false); openIntro(S.lv.id)
 $('pMap').onclick = () => { writeSave(); openMap(); };
 $('pName').onclick = () => openName();
 $('pHome').onclick = goHome;
+$('mapHome').onclick = goHome;
 function togglePause(force) {
   if (!started) return;
   if (!$('teamOv').hidden) { openTeam(false); return; }
