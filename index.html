@@ -106,6 +106,15 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
 /* Level hedefleri ve süre / puan çubuğu */
 #goals{background:var(--card);border-radius:16px;padding:6px 12px 8px;box-shadow:0 3px 0 rgba(60,30,10,.25);min-width:0;max-width:440px;flex:1 1 280px}
 #goals[hidden]{display:none}
+#goals{pointer-events:auto;flex:0 1 auto}
+#goals .gh{cursor:pointer;user-select:none;-webkit-user-select:none}
+#goals .gsum{color:#2f8a3f;font-size:13px;white-space:nowrap}
+#goals .tog{display:inline-block;transition:transform .2s;color:#a0603a;font-size:14px}
+#goals:not(.min) .tog{transform:rotate(180deg)}
+#goals:not(.min) .gsum{display:none}
+#goals.min{padding:4px 10px 5px}
+#goals.min ul,#goals.min #scoreTxt,#goals.min #hint{display:none}
+#goals.min #scoreBar{height:6px;margin-top:5px}#goals.min #scoreBar s{top:-3px;height:12px}#goals.min #scoreBar s::after{display:none}
 #goals .gh{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px}
 #goals .gh .lvn{color:#a0603a;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
 #goals .gh .tm{margin-left:auto;font-variant-numeric:tabular-nums;background:#f3e3c3;border-radius:8px;padding:0 8px}
@@ -146,7 +155,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
 .thr{font-size:13px;color:#8a6a50}
 .btn[hidden],.card [hidden]{display:none!important}
 #introOv li span:first-of-type{margin-right:auto}
-@media(max-width:600px){.bubble>div{padding:2px 4px 3px}.bubble svg{width:16px;height:16px}.count{font-size:12px}.float{font-size:16px}.top{flex-wrap:wrap}#task{order:3;flex:1 1 100%}#wallet{font-size:21px}.coin{width:26px;height:26px;font-size:14px}#taskText{font-size:15px}.card h1{font-size:36px}#task{padding:6px 10px}#goals{order:3;flex:1 1 100%;max-width:none;padding:5px 10px 6px}#goals ul{font-size:13px}}
+@media(max-width:600px){.bubble>div{padding:2px 4px 3px}.bubble svg{width:16px;height:16px}.count{font-size:12px}.float{font-size:16px}.top{flex-wrap:wrap}#task{order:3;flex:1 1 100%}#wallet{font-size:21px}.coin{width:26px;height:26px;font-size:14px}#taskText{font-size:15px}.card h1{font-size:36px}#task{padding:6px 10px}#goals{order:3;flex:1 1 100%;max-width:none;padding:5px 10px 6px}#goals.min{flex:0 1 auto;order:2;margin:0 auto}#goals ul{font-size:13px}}
 </style>
 </head>
 <body>
@@ -155,7 +164,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
 <div id="hud">
   <div class="top">
     <div><div id="wallet"><span class="coin">₺</span><span id="money">500</span></div><div id="stats"></div><div id="testBadge" hidden></div><div id="hype" hidden><span>Popülerlik</span><b><i></i></b><em>x1,0</em></div><div id="pileChip" hidden title="Kasanın yanında biriken, henüz toplanmamış para"><i>₺</i><span id="pileTxt">Kasada 0 ₺</span></div><div id="combo" hidden></div></div>
-    <div id="goals" hidden><div class="gh"><span class="lvn" id="lvName"></span><span id="lvHard" class="hard" hidden>ZOR</span><span class="tm" id="lvTime">5:00</span></div><ul id="goalList"></ul><div id="scoreBar"><i></i></div><div id="scoreTxt"></div><div id="hint"></div></div>
+    <div id="goals" hidden><div class="gh" id="goalsHead" role="button" tabindex="0" aria-controls="goalList" title="Hedefleri aç / kapat"><span class="lvn" id="lvName"></span><span id="lvHard" class="hard" hidden>ZOR</span><span class="gsum" id="goalSum"></span><span class="tm" id="lvTime">5:00</span><span class="tog" aria-hidden="true">▾</span></div><ul id="goalList"></ul><div id="scoreBar"><i></i></div><div id="scoreTxt"></div><div id="hint"></div></div>
     <div id="task"><small>GÖREV</small><div id="taskText">Dükkânı aç</div><div id="taskNeed"></div></div>
     <div class="hudBtns"><button id="teamBtn" class="roundBtn" aria-label="Ekip" title="Ekip: kasa / masa görevleri" hidden><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="8" cy="8" r="3.2" fill="#2d1f14"/><circle cx="16.5" cy="9" r="2.7" fill="#7a5a40"/><path d="M2.5 19c0-3.6 2.5-6 5.5-6s5.5 2.4 5.5 6z" fill="#2d1f14"/><path d="M12.6 19c.2-3 1.9-5 3.9-5 2.6 0 4.5 2.2 4.5 5z" fill="#7a5a40"/></svg></button>
     <button id="pauseBtn" aria-label="Duraklat"><i></i></button></div>
@@ -2007,6 +2016,13 @@ function onLevelEnd(ev) {
   writeSave(); keys.clear(); joy.on = false; joyEl.style.display = 'none';
   setTimeout(showEnd, 900);
 }
+const GMIN_KEY = 'kofte_goals_min';
+let goalsMin = (() => { try { const v = localStorage.getItem(GMIN_KEY); return v === null ? true : v === '1'; } catch (e) { return true; } })();
+const applyGoalsMin = () => { $('goals').classList.toggle('min', goalsMin); $('goalsHead').setAttribute('aria-expanded', String(!goalsMin)); };
+const toggleGoals = () => { goalsMin = !goalsMin; try { localStorage.setItem(GMIN_KEY, goalsMin ? '1' : '0'); } catch (e) {} applyGoalsMin(); };
+$('goalsHead').onclick = toggleGoals;
+$('goalsHead').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleGoals(); } });
+applyGoalsMin();
 const mmss = sec => { sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
 function newGame() { if (TEST_MODE) { restartTest(); return; } clearSave(); location.hash = ''; resetWorld(); }
 $('pRetry').onclick = () => { if (S.lv) { togglePause(false); openIntro(S.lv.id); } };
@@ -2270,13 +2286,14 @@ function frame(now) {
   $('goals').hidden = !lvOn; $('task').hidden = lvOn;
   if (lvOn) {
     const L = G.LEVEL_BY_ID[lv.id];
-    $('lvName').textContent = `Level ${levelLabel(L)} · ${L.name}`; $('lvHard').hidden = !L.hard;
+    $('lvName').textContent = goalsMin ? `Level ${levelLabel(L)}` : `Level ${levelLabel(L)} · ${L.name}`; $('lvHard').hidden = !L.hard;
     const te = $('lvTime'); te.textContent = mmss(lv.t); te.classList.toggle('low', lv.t <= 30 && !lv.result);
     const infos = L.goals.map(g => G.goalInfo(S, g));
     const gk = infos.map(i => i.text + i.cur + i.done).join('|');
     if (gk !== lastGoalKey) {
       if (lastGoalKey && infos.some((i, k) => i.done && !(lastInfos[k] || {}).done)) { sfx.unlock && sfx.unlock(); floatText('Hedef tamam!', S.player.x, S.player.z, false, 'tip'); }
       lastGoalKey = gk; lastInfos = infos;
+      $('goalSum').textContent = `✓ ${infos.filter(i => i.done).length}/${infos.length}`;
       $('goalList').innerHTML = infos.map(i => `<li class="${i.done ? 'ok' : ''}"><span>${i.text}</span><b>${i.need > 1 ? (i.text.includes('₺') ? fmt(Math.floor(i.cur)) + ' / ' + fmt(i.need) : Math.floor(i.cur) + '/' + i.need) : ''}</b></li>`).join('');
     }
     const sc = G.levelScore(S), max = Math.max(L.stars[1] * 1.15, sc), bar = $('scoreBar');
