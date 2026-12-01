@@ -1931,7 +1931,7 @@ if (TEST_MODE) {
 function restartTest() { try { const st = localStorage.getItem(TEST_KEY + '_start'); if (st) localStorage.setItem(TEST_KEY, st); } catch (e) {} location.reload(); }
 function ensureAudio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {} }
 function start() {
-  ensureAudio(); started = true; $('startOv').hidden = true; document.body.classList.add('playing');
+  ensureAudio(); started = true; paused = false; $('pauseOv').hidden = true; $('startOv').hidden = true; document.body.classList.add('playing');
   // Telefonda tam ekran (desteklemeyen tarayıcıda sessizce geçilir)
   if (IS_TOUCH && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
 }
@@ -1983,7 +1983,7 @@ function openIntro(id) {
 }
 $('inGo').onclick = () => beginLevel(introId);
 $('inBack').onclick = openMap;
-function beginLevel(id) { resetWorld(G.levelSave(id)); hideOverlays(); start(); }
+function beginLevel(id) { resetWorld(G.levelSave(id)); hideOverlays(); paused = false; resetArm = false; keys.clear(); start(); }
 function showEnd() {
   const lv = S.lv; if (!lv || !lv.result) return;
   const L = G.LEVEL_BY_ID[lv.id], win = lv.result === 'win';
