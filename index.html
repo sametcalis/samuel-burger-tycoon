@@ -153,6 +153,9 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
 .bigstars span.on{transform:scale(1)}.bigstars span.lit{color:#f2b52e;text-shadow:0 3px 0 #c98a00}
 .endScore{font-size:30px;font-weight:800;margin:0}
 .thr{font-size:13px;color:#8a6a50}
+.qnote{font-size:12px;color:#8a6a50;margin:4px 0 0}
+.btn.alt2{background:#2d1f14;color:#ffd34d;box-shadow:0 4px 0 #120b06}
+.modeNote{font-size:12px;color:#8a6a50;margin:8px 0 0}
 .btn[hidden],.card [hidden]{display:none!important}
 #introOv li span:first-of-type{margin-right:auto}
 @media(max-width:600px){.bubble>div{padding:2px 4px 3px}.bubble svg{width:16px;height:16px}.count{font-size:12px}.float{font-size:16px}.top{flex-wrap:wrap}#task{order:3;flex:1 1 100%}#wallet{font-size:21px}.coin{width:26px;height:26px;font-size:14px}#taskText{font-size:15px}.card h1{font-size:36px}#task{padding:6px 10px}#goals{order:3;flex:1 1 100%;max-width:none;padding:5px 10px 6px}#goals.min{flex:0 1 auto;order:2;margin:0 auto}#goals ul{font-size:13px}}
@@ -176,7 +179,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
 <div class="ov" id="startOv">
   <div class="card">
     <h1>Samuel Burger Tycoon</h1>
-    <p>Kendi burger dükkânını kur. Her levelde hedefleri 5 dakika dolmadan bitir; hızlı servis ve bahşişle 3 yıldız topla.</p>
+    <p>Kendi burger dükkânını kur ve büyüt. Leveller hâlinde yıldız toplayabilir ya da klasik modda sınırsız oynayabilirsin.</p>
     <div class="keys">
       <b class="kb">WASD / oklar</b><span class="kb">yürü</span>
       <b class="tc">Dokun, sürükle</b><span class="tc">yürü (parmağını kaldırınca durur)</span>
@@ -185,8 +188,10 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
       <b>Alanda dur</b><span>satın al, pişir, servis et</span>
       <b class="kb">Esc</b><span class="kb">duraklat</span>
     </div>
-    <button class="btn" id="playBtn">Oyna</button>
+    <button class="btn" id="playBtn">Level modu</button>
     <button class="btn alt" id="mapBtn" hidden>Level haritası</button>
+    <button class="btn alt2" id="classicBtn">Klasik mod</button>
+    <p class="modeNote" id="modeNote">Level modu: hedefli 5 dakikalık bölümler, yıldız topla. Klasik mod: süre yok, restoranını istediğin kadar büyüt.</p>
     <button class="btn alt" id="newBtn" hidden>Yeni oyun</button>
     <div class="note">Sürüm 1.0 · İlerleme bu tarayıcıda kaydedilir</div>
   </div>
@@ -265,10 +270,14 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
       <li>Puan = kazandığın para + hızlı servisler + kalan süre − kaçan müşteriler. Çubuktaki ★ çizgilerini geç, 2 ya da 3 yıldız al.</li>
       <li>Art arda hızlı servis kombo yapar; kombo büyüdükçe bahşiş artar. Kasada biriken parayı sol üstte görürsün.</li>
       <li>Ne yapacağını bilmiyorsan hedeflerin altındaki ipucuna ve yerdeki oka bak.</li>
+      <li>Klasik modda süre ve hedef yok: restoranını istediğin kadar büyütürsün. Mod değiştirmek için duraklatmadaki "Ana menü"ye dokun; iki modun kaydı ayrı tutulur.</li>
     </ul>
     <button class="btn alt" id="pRetry" hidden>Leveli baştan başlat</button>
     <button class="btn alt" id="pMap" hidden>Level haritası</button>
     <button class="btn alt" id="pName" hidden>Restoran adını değiştir</button>
+    <button class="btn alt" id="pHome" hidden>Ana menü (mod seç)</button>
+    <button class="btn alt" id="qualBtn">Görüntü kalitesi: Orta</button>
+    <p class="qnote">Telefon ısınıyorsa ya da pil çabuk bitiyorsa kaliteyi düşür.</p>
     <button class="btn alt" id="soundBtn">Ses: Açık</button>
     <button class="btn alt" id="vibBtn">Titreşim: Açık</button>
     <button class="btn alt" id="resetBtn">Yeni oyun</button>
@@ -1430,18 +1439,23 @@ const T = THREE, G = window.Game, C = G.CONFIG;
 // Test modu (#test): admin'in "Buradan test et" düğmesi ayrı bir kayıt hazırlar; gerçek kayda dokunulmaz
 const TEST_MODE = location.hash === '#test';
 const TEST_KEY = 'kofte_tycoon_test_v1';
-const SAVE_KEY = TEST_MODE ? TEST_KEY : 'kofte_tycoon_save_v1';
+// Oyun modu: 'level' ya da 'classic' (eski serbest oyun); her modun kaydı ayrı
+const LEVEL_KEY = 'kofte_tycoon_save_v1', CLASSIC_KEY = 'kofte_classic_save_v1', MODE_KEY = 'kofte_mode';
+let mode = (() => { try { return localStorage.getItem(MODE_KEY) === 'classic' ? 'classic' : 'level'; } catch (e) { return 'level'; } })();
+const keyFor = m => TEST_MODE ? TEST_KEY : m === 'classic' ? CLASSIC_KEY : LEVEL_KEY;
+let SAVE_KEY = keyFor(mode);
 addEventListener('hashchange', () => location.reload());
 const $ = id => document.getElementById(id);
 
 // ---------- Kayıt ----------
-function loadSave() {
-  for (const k of TEST_MODE ? [TEST_KEY, TEST_KEY + '_start'] : [SAVE_KEY, SAVE_KEY + '_bak']) {
+function loadSave(key = SAVE_KEY) {
+  for (const k of TEST_MODE ? [TEST_KEY, TEST_KEY + '_start'] : [key, key + '_bak']) {
     try { const raw = localStorage.getItem(k); if (raw) { const d = JSON.parse(raw); if (d && d.schemaVersion >= 1 && d.schemaVersion <= 3) return d; } } catch (e) {}
   }
   return null;
 }
 function writeSave() {
+  if (!TEST_MODE && mode === 'level' && !S.lv) return;  // level modunda sadece başlamış level kaydedilir
   try {
     const prev = localStorage.getItem(SAVE_KEY);
     if (prev) localStorage.setItem(SAVE_KEY + '_bak', prev);
@@ -1456,9 +1470,13 @@ function clearSave() { try { localStorage.removeItem(SAVE_KEY); localStorage.rem
 const LAYOUT_KEY = 'kofte_tycoon_layout_v2';
 function loadLayout() { try { const r = localStorage.getItem(LAYOUT_KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
 G.applyLayout(loadLayout());
+// Level kaydında level bilgisi yoksa o eski serbest oyundur: klasik moda taşınır
+if (!TEST_MODE) try {
+  const old = loadSave(LEVEL_KEY);
+  if (old && !old.level) { if (!localStorage.getItem(CLASSIC_KEY)) localStorage.setItem(CLASSIC_KEY, JSON.stringify(old)); localStorage.removeItem(LEVEL_KEY); localStorage.removeItem(LEVEL_KEY + '_bak'); }
+} catch (e) {}
 let save = loadSave();
-// Level modu: eski serbest oyun kaydı (level bilgisi olmayan) artık kullanılmaz
-if (!TEST_MODE && save && !save.level) { save = null; clearSave(); }
+if (!TEST_MODE && save && (mode === 'level') !== !!save.level) save = null;
 const testInfo = TEST_MODE && save && save.test ? save.test : null;
 // Level ilerlemesi: her levelin en iyi yıldızı ve puanı
 const PROG_KEY = 'kofte_levels_v1';
@@ -1472,19 +1490,29 @@ window.__game = () => S;
 
 // ---------- Sahne ----------
 const canvas = $('c');
-const renderer = new T.WebGLRenderer({ canvas, antialias: true });
-// Telefonda daha hafif: çözünürlük ve gölge haritası küçülür
 const IS_TOUCH = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (IS_TOUCH) document.body.classList.add('touch');
-renderer.setPixelRatio(Math.min(devicePixelRatio, IS_TOUCH ? 1.5 : 2));
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+// Telefonda kenar yumuşatma kapalı (ekran kartını en çok yoran ayarlardan biri)
+const renderer = new T.WebGLRenderer({ canvas, antialias: !IS_TOUCH, powerPreference: IS_TOUCH ? 'low-power' : 'default' });
+// Görüntü kalitesi: düşük / orta / yüksek (duraklatma menüsünden değişir)
+const QUALITY_KEY = 'kofte_quality';
+const QUALITY = {
+  low:  { name: 'Düşük',  pr: [1, 1],      shadow: 0,                 map: [0, 0],       fps: [30, 30] },
+  mid:  { name: 'Orta',   pr: [1.25, 1.5], shadow: T.PCFShadowMap,    map: [1024, 1024], fps: [30, 60] },
+  high: { name: 'Yüksek', pr: [1.5, 2],    shadow: T.PCFSoftShadowMap, map: [1024, 2048], fps: [60, 60] }
+};
+let quality = (() => { try { const q = localStorage.getItem(QUALITY_KEY); if (QUALITY[q]) return q; } catch (e) {} return IS_TOUCH ? 'mid' : 'high'; })();
+const qv = key => QUALITY[quality][key][IS_TOUCH ? 0 : 1];
+let frameGap = 1000 / qv('fps');
+renderer.setPixelRatio(Math.min(devicePixelRatio, qv('pr')));
+renderer.shadowMap.enabled = !!QUALITY[quality].shadow; renderer.shadowMap.type = QUALITY[quality].shadow || T.PCFShadowMap;
 const scene = new T.Scene();
 scene.background = new T.Color('#f1d9ae');
 const camera = new T.PerspectiveCamera(38, 1, 0.1, 250);
 scene.add(new T.HemisphereLight(0xfff4e0, 0xa98560, 0.72));
 const sun = new T.DirectionalLight(0xffffff, 0.72);
 sun.position.set(14, 30, 18); sun.castShadow = true;
-sun.shadow.mapSize.set(IS_TOUCH ? 1024 : 2048, IS_TOUCH ? 1024 : 2048);
+sun.shadow.mapSize.set(qv('map') || 1024, qv('map') || 1024);
 Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 90 });
 sun.shadow.bias = -0.0008;
 scene.add(sun);
@@ -1912,11 +1940,30 @@ function readInput() {
 // ---------- Menüler ----------
 let started = false, paused = false, resetArm = false;
 const activeRun = () => !TEST_MODE && S.lv && !S.lv.result;
+function levelRunInfo() {
+  const sv = mode === 'level' ? (S.lv ? { level: S.lv } : null) : loadSave(LEVEL_KEY);
+  return sv && sv.level && !sv.level.result ? G.LEVEL_BY_ID[sv.level.id] : null;
+}
 function refreshStart() {
-  if (TEST_MODE) return;
-  const L = S.lv && G.LEVEL_BY_ID[S.lv.id];
-  $('playBtn').textContent = activeRun() ? `Devam et · Level ${levelLabel(L)}` : 'Oyna';
-  $('mapBtn').hidden = !activeRun(); $('newBtn').hidden = true;
+  if (TEST_MODE) { $('classicBtn').hidden = true; $('modeNote').hidden = true; $('playBtn').textContent = 'Oyna'; return; }
+  const L = levelRunInfo(); let hasClassic = mode === 'classic';
+  if (!hasClassic) try { hasClassic = !!localStorage.getItem(CLASSIC_KEY); } catch (e) {}
+  $('playBtn').textContent = L ? `Level modu · Devam et (Level ${levelLabel(L)})` : 'Level modu';
+  $('mapBtn').hidden = !L; $('newBtn').hidden = true;
+  $('classicBtn').textContent = hasClassic ? 'Klasik mod · Devam et' : 'Klasik mod';
+}
+// Modu değiştir: mevcut oyunu kaydet, diğer modun kaydını yükle
+function switchMode(m) {
+  if (TEST_MODE || m === mode) return;
+  writeSave(); mode = m; SAVE_KEY = keyFor(m);
+  try { localStorage.setItem(MODE_KEY, m); } catch (e) {}
+  let sv = loadSave(); if (sv && (m === 'level') !== !!sv.level) sv = null;
+  if (m === 'level' && !sv) { resetWorld(null); clearSave(); return; }  // boş dünya; level haritadan seçilince başlar
+  resetWorld(sv);
+}
+function goHome() {
+  if (started) writeSave(); hideOverlays(); started = false; paused = false; document.body.classList.remove('playing');
+  keys.clear(); joy.on = false; joyEl.style.display = 'none'; refreshStart(); $('startOv').hidden = false;
 }
 refreshStart();
 if (TEST_MODE) {
@@ -1936,10 +1983,16 @@ function start() {
   if (IS_TOUCH && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
 }
 $('playBtn').onclick = () => {
-  if (TEST_MODE || activeRun()) { start(); return; }
+  if (TEST_MODE) { start(); return; }
+  switchMode('level');
+  if (activeRun()) { start(); return; }
   if (!shopName) openName(openMap); else openMap();
 };
-$('mapBtn').onclick = openMap;
+$('mapBtn').onclick = () => { switchMode('level'); openMap(); };
+$('classicBtn').onclick = () => {
+  switchMode('classic');
+  if (!shopName) openName(() => { hideOverlays(); start(); }); else { hideOverlays(); start(); }
+};
 
 // ---------- Restoran adı ----------
 let nameAfter = null;
@@ -2028,11 +2081,13 @@ function newGame() { if (TEST_MODE) { restartTest(); return; } clearSave(); loca
 $('pRetry').onclick = () => { if (S.lv) { togglePause(false); openIntro(S.lv.id); } };
 $('pMap').onclick = () => { writeSave(); openMap(); };
 $('pName').onclick = () => openName();
+$('pHome').onclick = goHome;
 function togglePause(force) {
   if (!started) return;
   if (!$('teamOv').hidden) { openTeam(false); return; }
   paused = force !== undefined ? force : !paused; $('pauseOv').hidden = !paused; resetArm = false; $('resetBtn').textContent = TEST_MODE ? 'Testi baştan başlat' : 'Yeni oyun';
-  const lvMode = !!S.lv && !TEST_MODE; $('pRetry').hidden = $('pMap').hidden = $('pName').hidden = !lvMode; $('resetBtn').hidden = lvMode;
+  const lvMode = !!S.lv && !TEST_MODE; $('pRetry').hidden = $('pMap').hidden = !lvMode; $('resetBtn').hidden = lvMode;
+  $('pName').hidden = $('pHome').hidden = TEST_MODE;
   keys.clear(); joy.on = false; joyEl.style.display = 'none';
 }
 $('pauseBtn').onclick = () => togglePause(true);
@@ -2165,7 +2220,14 @@ addEventListener('resize', resize); resize();
 // ---------- Döngü ----------
 let last = performance.now(), saveT = 0;
 const fmt = n => n.toLocaleString('tr-TR');
+let lastDraw = 0, shadowPass = 0;
 function frame(now) {
+  requestAnimationFrame(frame);
+  // Kare sınırı: oynarken seçilen kaliteye göre 30/60 kare, menüler açıkken saniyede 4 kare
+  const playing = started && !paused, gap = playing ? frameGap : 250;
+  if (now - lastDraw < gap - 3) return;
+  lastDraw = now;
+  if ((shadowPass -= 1) <= 0) { shadowPass = 30; tuneShadows(); }
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (started && !paused) { G.step(S, dt, readInput()); handleEvents(); saveT += dt; if (saveT > 2 && (S.dirty || S.customers.length)) { saveT = 0; writeSave(); } }
   const t = now / 1000;
@@ -2347,8 +2409,29 @@ function frame(now) {
   zoomNow += (zoom - zoomNow) * Math.min(1, dt * 10); camera.position.copy(camTarget).addScaledVector(camOff, zoomNow); 
   camera.lookAt(camTarget);
   renderer.render(scene, camera);
-  requestAnimationFrame(frame);
 }
+// Küçük nesneler (köfte, para, patates…) sadece yüksek kalitede gölge düşürür
+function tuneShadows() {
+  const all = quality === 'high';
+  scene.traverse(o => {
+    if (!o.isMesh) return; const u = o.userData;
+    if (u.cs0 === undefined) { u.cs0 = o.castShadow; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const sc = o.scale; u.big = o.geometry.boundingSphere.radius * Math.max(sc.x, sc.y, sc.z) >= 0.3; }
+    o.castShadow = u.cs0 && (all || u.big);
+  });
+}
+function setQuality(q) {
+  quality = q; try { localStorage.setItem(QUALITY_KEY, q); } catch (e) {}
+  const Q = QUALITY[q]; frameGap = 1000 / qv('fps');
+  renderer.setPixelRatio(Math.min(devicePixelRatio, qv('pr'))); resize();
+  renderer.shadowMap.enabled = !!Q.shadow; if (Q.shadow) renderer.shadowMap.type = Q.shadow;
+  if (qv('map')) sun.shadow.mapSize.set(qv('map'), qv('map'));
+  if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+  scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
+  shadowPass = 0; refreshQualityBtn();
+}
+function refreshQualityBtn() { $('qualBtn').textContent = 'Görüntü kalitesi: ' + QUALITY[quality].name; }
+$('qualBtn').onclick = () => setQuality(quality === 'low' ? 'mid' : quality === 'mid' ? 'high' : 'low');
+refreshQualityBtn();
 function angDiff(a, b) { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; }
 let fontsReady = 0, lastGoalKey = '', lastInfos = [], comboShown = 0;
 if (document.fonts) document.fonts.load(`800 32px 'Baloo 2'`).then(() => { fontsReady = 1; signRedraw(); }).catch(() => {});
