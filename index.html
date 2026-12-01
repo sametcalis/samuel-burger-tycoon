@@ -121,7 +121,9 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
 #goals .gh .tm.low{background:#e2463b;color:#fff}
 #goals ul{list-style:none;margin:4px 0 0;padding:0;font-size:14px;font-weight:700;line-height:1.3}
 #goals li{display:flex;gap:6px;align-items:baseline}#goals li b{margin-left:auto;font-variant-numeric:tabular-nums;color:#8a5a3a;font-size:13px}
-#goals li.ok{color:#2f8a3f}#goals li.ok b{color:#2f8a3f}
+#goals li.ok{color:#2f8a3f}
+#goals li.lostRow{color:#8a5a3a;font-size:13px}#goals li.lostRow::before{content:'!';color:#c98a00}#goals li.lostRow.warn,#goals li.lostRow.warn b{color:#e2463b}#goals li.lostRow.warn::before{color:#e2463b}
+#goals .gsum.warn{color:#e2463b}#goals li.ok b{color:#2f8a3f}
 #goals li::before{content:'○';color:#b9a487}#goals li.ok::before{content:'✓';color:#2f8a3f}
 #goals .hard{background:#2d1f14;color:#ffd34d;border-radius:6px;padding:0 6px;font-size:11px}
 #scoreBar{position:relative;height:12px;border-radius:8px;background:#ead9bb;margin-top:8px}
@@ -214,7 +216,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     <h2 id="mapTitle">Leveller</h2>
     <div class="totalStars" id="mapStars"></div>
     <div class="lvgrid" id="lvGrid"></div>
-    <p class="note">Bir leveli geçince sıradaki açılır. Siyah kartlar zor levellerdir: tek müşteri kaçarsa biter. Geçtiğin leveli tekrar oynayıp yıldızını yükseltebilirsin.</p>
+    <p class="note">Tek bir restoranın var: bir leveli geçince sıradaki açılır ve restoranın parası, yatırımları ve ekibiyle oradan devam eder. Geçtiğin bir leveli tekrar oynarsan o levelin başındaki restoranla başlarsın.</p>
     <button class="btn alt" id="mapName">Restoran adını değiştir</button>
   </div>
 </div>
@@ -272,7 +274,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
       <li>Siparişler tek, ikili ya da üçlü gelir: hamburger, patates, kola. Baloncukta ne istediği yazar.</li>
       <li>Elindekileri kasanın yanındaki BIRAK tezgâhına koyabilirsin; boş elle gelince geri alırsın. Çalışanlar da oradan alır.</li>
       <li>Ekip düğmesinden çalışanları kasa ile masalar arasında kaydırabilir ya da tazminat ödeyip kovabilirsin.</li>
-      <li>Her levelin hedefleri üstte yazar; 5 dakika dolmadan hepsini bitir. Geçince en az 1 yıldız alırsın.</li>
+      <li>Level modunda tek restoranın var ve levelden levele büyür. Her levelde 5 dakikada belli bir para kazan ve sipariş teslim et; kaçan müşteri sınırını aşma. Geçince en az 1 yıldız alırsın.</li>
       <li>Puan = kazandığın para + hızlı servisler + kalan süre − kaçan müşteriler. Çubuktaki ★ çizgilerini geç, 2 ya da 3 yıldız al.</li>
       <li>Art arda hızlı servis kombo yapar; kombo büyüdükçe bahşiş artar. Kasada biriken parayı sol üstte görürsün.</li>
       <li>Ne yapacağını bilmiyorsan hedeflerin altındaki ipucuna ve yerdeki oka bak.</li>
@@ -1250,21 +1252,20 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
   }
 
   // ================= LEVELLER =================
-  // Her level kendi başlangıç düzeniyle açılır; hedefleri süre bitmeden tamamlayınca geçilir.
-  // Hedef türleri: buy (yatırımı al), lvl (yatırımı n. seviyeye çıkar), tables (n masa açık), sales (n sipariş teslim),
-  // sell (n adet ürün sat), earn (n ₺ kazan), fast (n hızlı servis), combo (xN kombo yap). Zor levelde noLoss: tek müşteri kaçarsa biter.
+  // Tek restoran levelden levele büyür: bir level kazanılınca restoranın son hâli sonraki levelin başlangıcı olur.
+  // Her levelde: bu levelde kazanılacak para (earn), teslim edilecek sipariş (sales) ve kaçabilecek en fazla müşteri (lostMax).
+  // Süre 5 dakika; hedefler bitince level kazanılır, süre biterse ya da kaçan müşteri sınırı aşılırsa kaybedilir.
   const LEVELS = [
-    { id: 'L1', name: 'Açılış günü', start: { money: 500 }, goals: [{ t: 'buy', id: 'shop_01' }, { t: 'buy', id: 'grill_01' }, { t: 'sales', n: 8 }], stars: [1300, 1550] },
-    { id: 'L2', name: 'Ekip kuruyoruz', start: { money: 300, unlocks: ['grill_01'] }, goals: [{ t: 'buy', id: 'waiter_01' }, { t: 'buy', id: 'cook_01' }, { t: 'sales', n: 25 }], stars: [1950, 2250] },
-    { id: 'L3', name: 'İlk masalar', start: { money: 400, unlocks: ['cook_01'] }, goals: [{ t: 'tables', n: 3 }, { t: 'buy', id: 'garcon' }, { t: 'earn', n: 1500 }], stars: [2350, 2750] },
-    { id: 'Z1', name: 'Kusursuz servis', hard: true, after: 'L3', start: { money: 200, unlocks: ['cook_01'] }, goals: [{ t: 'earn', n: 1500 }], noLoss: true, stars: [2400, 2850] },
-    { id: 'L4', name: 'Patates zamanı', start: { money: 800, unlocks: ['table_02', 'grill_buffer_02', 'grill_02'], levels: { garcon: 1 } }, goals: [{ t: 'buy', id: 'fryer' }, { t: 'sell', item: 'fries', n: 12 }, { t: 'earn', n: 2500 }], stars: [3150, 3700] },
-    { id: 'L5', name: 'Soğuk kola', start: { money: 600, unlocks: ['fryer', 'cook_02', 'table_03'], levels: { garcon: 1, waiter_01: 2 } }, goals: [{ t: 'buy', id: 'fridge' }, { t: 'sell', item: 'cola', n: 12 }, { t: 'earn', n: 3000 }], stars: [3700, 4300] },
-    { id: 'Z2', name: 'Öğle yoğunluğu', hard: true, after: 'L5', start: { money: 300, unlocks: ['fridge', 'queue_02', 'table_02'], levels: { waiter_01: 2, garcon: 2 } }, goals: [{ t: 'earn', n: 3000 }], noLoss: true, stars: [3850, 4500] },
-    { id: 'L6', name: 'Büyük salon', start: { money: 1500, unlocks: ['fridge', 'table_05', 'queue_02'], levels: { garcon: 2, waiter_01: 2 } }, goals: [{ t: 'buy', id: 'expansion_01' }, { t: 'tables', n: 8 }, { t: 'earn', n: 3000 }], stars: [3700, 4350] },
-    { id: 'L7', name: 'Hız ustaları', start: { money: 1000, unlocks: ['expansion_01', 'table_08'], levels: { garcon: 3, waiter_01: 2, fryer_speed: 2, fryer_cap: 1 } }, goals: [{ t: 'lvl', id: 'cook_speed', n: 2 }, { t: 'lvl', id: 'cola_speed', n: 2 }, { t: 'earn', n: 4000 }], stars: [4800, 5600] },
-    { id: 'L8', name: 'Tam kapasite', start: { money: 1000, unlocks: ['expansion_01', 'table_10', 'carry'], levels: { waiter_01: 3, garcon: 5, fryer_speed: 3, fryer_cap: 2 } }, goals: [{ t: 'earn', n: 5000 }, { t: 'combo', n: 5 }], stars: [5900, 6900] },
-    { id: 'Z3', name: 'Efsane gün', hard: true, after: 'L8', start: { money: 500, unlocks: ['fridge', 'queue_02', 'table_05', 'carry'], levels: { waiter_01: 3, garcon: 4, fryer_speed: 3, fryer_cap: 2 } }, goals: [{ t: 'earn', n: 10000 }], noLoss: true, stars: [10500, 12300] }
+    { id: 'C1', name: 'Açılış günü',     goals: [{ t: 'earn', n: 600 },   { t: 'sales', n: 15 }], lostMax: 8, stars: [1100, 1300] },
+    { id: 'C2', name: 'İlk müdavimler',  goals: [{ t: 'earn', n: 1800 },  { t: 'sales', n: 45 }], lostMax: 8, stars: [2600, 3050] },
+    { id: 'C3', name: 'Ekip kuruyoruz',  goals: [{ t: 'earn', n: 2600 },  { t: 'sales', n: 55 }], lostMax: 7, stars: [3050, 3600] },
+    { id: 'C4', name: 'Masalar doluyor', goals: [{ t: 'earn', n: 3000 },  { t: 'sales', n: 70 }], lostMax: 6, stars: [3750, 4400] },
+    { id: 'C5', name: 'Öğle telaşı',     goals: [{ t: 'earn', n: 3600 },  { t: 'sales', n: 85 }], lostMax: 5, stars: [3900, 4600] },
+    { id: 'C6', name: 'Patates kokusu',  goals: [{ t: 'earn', n: 4000 },  { t: 'sales', n: 90 }], lostMax: 5, stars: [4650, 5450] },
+    { id: 'C7', name: 'Soğuk kola',      goals: [{ t: 'earn', n: 5000 },  { t: 'sales', n: 100 }], lostMax: 4, stars: [5850, 6900] },
+    { id: 'C8', name: 'Büyük salon',     goals: [{ t: 'earn', n: 6000 },  { t: 'sales', n: 110 }], lostMax: 3, stars: [6550, 7700] },
+    { id: 'C9', name: 'Hız ustaları',    goals: [{ t: 'earn', n: 7000 },  { t: 'sales', n: 125 }], lostMax: 3, stars: [7350, 8650] },
+    { id: 'C10', name: 'Efsane gün',     goals: [{ t: 'earn', n: 8000 },  { t: 'sales', n: 140 }], lostMax: 2, stars: [8550, 10050] }
   ];
   const LEVEL_BY_ID = Object.fromEntries(LEVELS.map(l => [l.id, l]));
   const ITEM_NAMES = { burger: 'hamburger', fries: 'patates', cola: 'kola' };
@@ -1283,22 +1284,25 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     else if (g.t === 'combo') { cur = lv.maxCombo; text = `x${g.n} kombo yap`; }
     return { cur: Math.min(cur, need), need, done: cur >= need, text };
   }
-  // Level başlangıç kaydı: listedeki yatırımlar ve ön koşulları alınmış gelir
-  function levelSave(levelId) {
+  // Level başlangıç kaydı: önceki levelin sonundaki restoran (base) ya da ilk level için boş dükkân
+  function levelSave(levelId, base) {
     const L = LEVEL_BY_ID[levelId]; if (!L) return null;
-    const st = L.start || {}, need = new Set(['shop_01']), lv = Object.assign({}, st.levels || {});
-    const add = id => { if (need.has(id) || !UNLOCK_BY_ID[id]) return; need.add(id); for (const p of UNLOCK_BY_ID[id].pre) add(p); };
-    for (const id of (st.unlocks || []).concat(Object.keys(lv))) add(id);
-    if (!(st.unlocks || []).length && !Object.keys(lv).length) need.delete('shop_01');
-    const s = createGame();
-    for (const id of need) s.unlocks[id].level = Math.max(1, Math.min(maxLevel(UNLOCK_BY_ID[id]), lv[id] || 1));
-    for (const u of UNLOCKS) if (u.reveal && need.has(u.id)) s.revealed[u.id] = true;
-    s.wallet = st.money != null ? st.money : CONFIG.startMoney;
-    if (need.has('grill_01')) { s.totalSales = 1; s.collected = 1; }
-    const sv = serialize(s);
-    sv.level = { id: L.id, t: L.time || CONFIG.levelTime, earned: 0, tips: 0, fast: 0, sales: 0, sold: emptyInv(), maxCombo: 0, lost0: 0, result: null };
+    let sv;
+    if (base) {
+      sv = JSON.parse(JSON.stringify(base));
+      delete sv.level; sv.customers = []; sv.spawnT = 0; sv.dineT = 0; sv.combo = 0;
+      sv.wallet = (+sv.wallet || 0) + (+sv.pile || 0); sv.pile = 0;  // kasada kalan para cüzdana geçer
+    } else sv = serialize(createGame());
+    sv.level = { id: L.id, t: L.time || CONFIG.levelTime, earned: 0, tips: 0, fast: 0, sales: 0, sold: emptyInv(), maxCombo: 0, lost0: sv.lost | 0, result: null };
     return sv;
   }
+  // Kazanılan levelin sonundaki restoran: sonraki levelin başlangıcı
+  function carrySave(s) {
+    const sv = serialize(s); delete sv.level; sv.customers = [];
+    sv.wallet = (+sv.wallet || 0) + (+sv.pile || 0); sv.pile = 0; sv.combo = 0; sv.maxCombo = 0;
+    return sv;
+  }
+  const lostIn = s => s.lv ? Math.max(0, s.lost - s.lv.lost0) : 0;
   function levelScore(s) {
     const lv = s.lv; if (!lv) return 0;
     const lost = Math.max(0, s.lost - lv.lost0);
@@ -1313,7 +1317,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
       lv.result = ok ? 'win' : 'fail'; lv.why = why; lv.score = levelScore(s); lv.stars = ok ? starsFor(L, lv.score) : 0; s.dirty = true;
       emit(s, { type: 'levelEnd', ok, why, score: lv.score, stars: lv.stars });
     };
-    if (L.noLoss && s.lost > lv.lost0) return end(false, 'lost');
+    if (lostIn(s) > (L.lostMax | 0)) return end(false, 'lost');
     if (L.goals.every(g => goalInfo(s, g).done)) return end(true, 'goals');
     if (lv.t <= 0) { lv.t = 0; return end(false, 'time'); }
   }
@@ -1430,7 +1434,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     createGame, serialize, step, getTask, zoneState, getLayout, applyLayout, resetActors, DEFAULT_LAYOUT,
     setDefaults, fryTime, testSave, setRole, moveRole, roleCounts, fryerCap, bufferCap, queueCap, carryCap, cookTime, staffSpeed, hypeBoost, costOf, lvl, maxLevel, maxed, done, prereqsMet,
     front, onPad, inZone, needs, waitingDiners, invTotal,
-    obstacles, LEVELS, LEVEL_BY_ID, levelSave, goalInfo, levelScore, starsFor,
+    obstacles, LEVELS, LEVEL_BY_ID, levelSave, carrySave, lostIn, goalInfo, levelScore, starsFor,
     ITEMS, colaCap, colaTime, menuItems, severance, canFire, fireStaff, staffCounts, had, priceOf
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Game = api;
@@ -1483,14 +1487,22 @@ if (!TEST_MODE) try {
 } catch (e) {}
 let save = loadSave();
 if (!TEST_MODE && save && (mode === 'level') !== !!save.level) save = null;
+// Eski level sisteminden kalan yarım level (artık olmayan level) atılır
+if (!TEST_MODE && save && save.level && !G.LEVEL_BY_ID[save.level.id]) { save = null; try { localStorage.removeItem(LEVEL_KEY); localStorage.removeItem(LEVEL_KEY + '_bak'); } catch (e) {} }
 const testInfo = TEST_MODE && save && save.test ? save.test : null;
 // Level ilerlemesi: her levelin en iyi yıldızı ve puanı
-const PROG_KEY = 'kofte_levels_v1';
+const PROG_KEY = 'kofte_levels_v2';
 let prog = (() => { try { const p = JSON.parse(localStorage.getItem(PROG_KEY)); if (p && p.stars) return p; } catch (e) {} return { stars: {}, best: {} }; })();
 const saveProg = () => { try { localStorage.setItem(PROG_KEY, JSON.stringify(prog)); } catch (e) {} };
-const prevNormal = L => { const i = G.LEVELS.indexOf(L); for (let k = i - 1; k >= 0; k--) if (!G.LEVELS[k].hard) return G.LEVELS[k]; return null; };
-const levelOpen = L => L.hard ? (prog.stars[L.after] || 0) >= 1 : (!prevNormal(L) || (prog.stars[prevNormal(L).id] || 0) >= 1);
-const levelLabel = L => { if (L.hard) return 'Zor ' + (G.LEVELS.filter(x => x.hard).indexOf(L) + 1); return String(G.LEVELS.filter(x => !x.hard).indexOf(L) + 1); };
+// Her levelin başlangıç restoranı: önceki level ilk kazanıldığında restoranın son hâli
+const SNAP_KEY = 'kofte_level_snaps_v1';
+let snaps = (() => { try { const p = JSON.parse(localStorage.getItem(SNAP_KEY)); if (p && typeof p === 'object') return p; } catch (e) {} return {}; })();
+const saveSnaps = () => { try { localStorage.setItem(SNAP_KEY, JSON.stringify(snaps)); } catch (e) {} };
+const prevLevel = L => G.LEVELS[G.LEVELS.indexOf(L) - 1] || null;
+const nextLevel = L => G.LEVELS[G.LEVELS.indexOf(L) + 1] || null;
+const levelOpen = L => !prevLevel(L) || ((prog.stars[prevLevel(L).id] || 0) >= 1 && !!snaps[L.id]);
+const levelLabel = L => String(G.LEVELS.indexOf(L) + 1);
+const startSave = id => G.levelSave(id, snaps[id] || null);
 let S = G.createGame(save);
 window.__game = () => S;
 
@@ -2028,7 +2040,7 @@ function openMap() {
   const total = G.LEVELS.reduce((a, L) => a + (prog.stars[L.id] || 0), 0);
   $('mapTitle').textContent = (shopName || 'Samuel Burger') + ' · Leveller';
   $('mapStars').textContent = `★ ${total} / ${G.LEVELS.length * 3}`;
-  const next = G.LEVELS.find(L => !L.hard && levelOpen(L) && !(prog.stars[L.id] >= 1)) || G.LEVELS.find(L => levelOpen(L) && !(prog.stars[L.id] >= 1));
+  const next = G.LEVELS.find(L => levelOpen(L) && !(prog.stars[L.id] >= 1));
   $('lvGrid').innerHTML = G.LEVELS.map(L => { const open = levelOpen(L), st = prog.stars[L.id] || 0;
     return `<button class="lv${L.hard ? ' hard' : ''}${open ? '' : ' lock'}${L === next ? ' next' : ''}" data-id="${L.id}"${open ? '' : ' disabled aria-disabled="true"'}><span class="no">${open ? levelLabel(L) : '🔒'}</span><span class="nm">${L.name}</span><span class="st">${starStr(st)}</span></button>`; }).join('');
   for (const b of $('lvGrid').querySelectorAll('.lv')) b.onclick = () => { if (!b.disabled) openIntro(b.dataset.id); };
@@ -2038,32 +2050,34 @@ $('mapName').onclick = () => openName(openMap);
 let introId = null;
 function openIntro(id) {
   const L = G.LEVEL_BY_ID[id]; introId = id; hideOverlays();
-  const tmp = G.createGame(G.levelSave(id)), mins = Math.round((L.time || C.levelTime) / 60);
+  const tmp = G.createGame(startSave(id)), mins = Math.round((L.time || C.levelTime) / 60), K = L.lostMax | 0;
+  const nx = nextLevel(L), replay = (prog.stars[id] || 0) >= 1;
   $('inTitle').textContent = `Level ${levelLabel(L)} · ${L.name}`;
-  $('inRule').innerHTML = L.hard ? '<div class="rule">Zor level: tek müşteri bile kızıp giderse level biter.</div>' : '';
-  $('inGoals').innerHTML = L.goals.map(g => `<li><span>${G.goalInfo(tmp, g).text}</span></li>`).join('') + `<li><span>Süre</span><b>${mins} dakika</b></li><li><span>Başlangıç parası</span><b>${fmt(tmp.wallet)} ₺</b></li>`;
+  $('inRule').innerHTML = `<div class="rule">${K ? `En fazla ${K} müşteri kaçabilir; ${K + 1}. müşteri kaçarsa level biter.` : 'Hiç müşteri kaçmamalı: biri bile kızıp giderse level biter.'}</div>`
+    + (replay ? `<p class="thr">Bu leveli tekrar oynuyorsun: levelin başındaki restoranla başlarsın.${nx && (prog.stars[nx.id] || 0) >= 1 ? ' Sonraki levellerdeki restoranın değişmez.' : ''}</p>` : (prevLevel(L) ? '<p class="thr">Restoranın önceki levelden olduğu gibi devam ediyor.</p>' : ''));
+  $('inGoals').innerHTML = L.goals.map(g => `<li><span>${G.goalInfo(tmp, g).text}</span></li>`).join('') + `<li><span>Süre</span><b>${mins} dakika</b></li><li><span>Kaçabilecek müşteri</span><b>en fazla ${K}</b></li><li><span>Başlangıç parası</span><b>${fmt(tmp.wallet)} ₺</b></li>`;
   $('inThr').textContent = `Hedefleri bitir: ★ · ${fmt(L.stars[0])} puan: ★★ · ${fmt(L.stars[1])} puan: ★★★` + (prog.best[id] ? ` · En iyin: ${fmt(prog.best[id])}` : '');
   $('introOv').hidden = false;
 }
 $('inGo').onclick = () => beginLevel(introId);
 $('inBack').onclick = openMap;
-function beginLevel(id) { resetWorld(G.levelSave(id)); hideOverlays(); paused = false; resetArm = false; keys.clear(); start(); }
+function beginLevel(id) { resetWorld(startSave(id)); hideOverlays(); paused = false; resetArm = false; keys.clear(); start(); }
 function showEnd() {
   const lv = S.lv; if (!lv || !lv.result) return;
   const L = G.LEVEL_BY_ID[lv.id], win = lv.result === 'win';
   hideOverlays(); paused = true; started = false; document.body.classList.remove('playing');
-  $('endTitle').textContent = win ? `Level ${levelLabel(L)} tamam!` : lv.why === 'lost' ? 'Bir müşteri kaçtı' : 'Süre doldu';
+  $('endTitle').textContent = win ? `Level ${levelLabel(L)} tamam!` : lv.why === 'lost' ? 'Çok müşteri kaçtı' : 'Süre doldu';
   const lost = S.lost - lv.lost0, used = (L.time || C.levelTime) - lv.t;
   $('endScore').textContent = win ? `${fmt(lv.score)} puan` : '';
-  $('endThr').textContent = win ? `★★ ${fmt(L.stars[0])} · ★★★ ${fmt(L.stars[1])}` + (prog.best[L.id] === lv.score ? ' · Yeni rekor!' : '') : (lv.why === 'lost' ? 'Zor levelde hiç müşteri kaçırmamalısın. Bir daha dene!' : 'Hedefleri 5 dakika dolmadan bitirmelisin. Bir daha dene!');
+  $('endThr').textContent = win ? `★★ ${fmt(L.stars[0])} · ★★★ ${fmt(L.stars[1])}` + (prog.best[L.id] === lv.score ? ' · Yeni rekor!' : '') : (lv.why === 'lost' ? `Bu levelde en fazla ${L.lostMax | 0} müşteri kaçabilir. Bir daha dene; restoranın levelin başındaki hâliyle başlar.` : 'Hedefleri 5 dakika dolmadan bitirmelisin. Bir daha dene; restoranın levelin başındaki hâliyle başlar.');
   const row = (a, b) => `<li><span>${a}</span><b>${b}</b></li>`;
   $('endStats').innerHTML = row('Kazanç', fmt(Math.round(lv.earned)) + ' ₺') + row('Bahşiş', fmt(Math.round(lv.tips)) + ' ₺') + row('Teslim edilen sipariş', lv.sales)
-    + row('Hızlı servis', lv.fast) + row('En yüksek kombo', 'x' + lv.maxCombo) + row('Kaçan müşteri', lost) + row('Süre', mmss(used))
+    + row('Hızlı servis', lv.fast) + row('En yüksek kombo', 'x' + lv.maxCombo) + row('Kaçan müşteri', `${lost} / ${L.lostMax | 0}`) + row('Süre', mmss(used))
     + (win ? row('Süre bonusu', '+' + fmt(Math.round(Math.max(0, lv.t) * C.scoreTime))) : '');
   const sp = $('endStars').querySelectorAll('span');
   sp.forEach(e => e.className = '');
   sp.forEach((e, i) => setTimeout(() => { e.className = 'on' + (i < lv.stars ? ' lit' : ''); if (i < lv.stars) sfx.coin(); }, 350 + i * 380));
-  const nextL = G.LEVELS.slice(G.LEVELS.indexOf(L) + 1).find(x => levelOpen(x) && !x.hard) || G.LEVELS.slice(G.LEVELS.indexOf(L) + 1).find(levelOpen);
+  const nextL = nextLevel(L) && levelOpen(nextLevel(L)) ? nextLevel(L) : null;
   $('endNext').hidden = !win || !nextL; $('endNext').onclick = () => nextL && openIntro(nextL.id);
   $('endRetry').onclick = () => openIntro(L.id);
   $('endOv').hidden = false;
@@ -2074,7 +2088,10 @@ function onLevelEnd(ev) {
   const L = G.LEVEL_BY_ID[S.lv.id];
   if (ev.ok) {
     prog.stars[L.id] = Math.max(prog.stars[L.id] || 0, ev.stars);
-    prog.best[L.id] = Math.max(prog.best[L.id] || 0, ev.score); saveProg();
+    prog.best[L.id] = Math.max(prog.best[L.id] || 0, ev.score);
+    // Restoran sonraki levele geçer (sonraki level zaten geçildiyse onun başlangıcı değişmez)
+    const nx = nextLevel(L); if (nx && !((prog.stars[nx.id] || 0) >= 1)) { snaps[nx.id] = G.carrySave(S); saveSnaps(); }
+    saveProg();
     burst(S.player.x, S.player.z); sfx.unlock && sfx.unlock();
   } else sfx.bad();
   writeSave(); keys.clear(); joy.on = false; joyEl.style.display = 'none';
@@ -2360,20 +2377,23 @@ function frame(now) {
   $('goals').hidden = !lvOn; $('task').hidden = lvOn;
   if (lvOn) {
     const L = G.LEVEL_BY_ID[lv.id];
-    $('lvName').textContent = goalsMin ? `Level ${levelLabel(L)}` : `Level ${levelLabel(L)} · ${L.name}`; $('lvHard').hidden = !L.hard;
+    $('lvName').textContent = goalsMin ? `Level ${levelLabel(L)}` : `Level ${levelLabel(L)} · ${L.name}`; $('lvHard').hidden = true;
     const te = $('lvTime'); te.textContent = mmss(lv.t); te.classList.toggle('low', lv.t <= 30 && !lv.result);
     const infos = L.goals.map(g => G.goalInfo(S, g));
-    const gk = infos.map(i => i.text + i.cur + i.done).join('|');
+    const lostN = G.lostIn(S), K = L.lostMax | 0;
+    const gk = infos.map(i => i.text + i.cur + i.done).join('|') + '|' + lostN;
     if (gk !== lastGoalKey) {
       if (lastGoalKey && infos.some((i, k) => i.done && !(lastInfos[k] || {}).done)) { sfx.unlock && sfx.unlock(); floatText('Hedef tamam!', S.player.x, S.player.z, false, 'tip'); }
       lastGoalKey = gk; lastInfos = infos;
-      $('goalSum').textContent = `✓ ${infos.filter(i => i.done).length}/${infos.length}`;
-      $('goalList').innerHTML = infos.map(i => `<li class="${i.done ? 'ok' : ''}"><span>${i.text}</span><b>${i.need > 1 ? (i.text.includes('₺') ? fmt(Math.floor(i.cur)) + ' / ' + fmt(i.need) : Math.floor(i.cur) + '/' + i.need) : ''}</b></li>`).join('');
+      $('goalSum').textContent = `✓ ${infos.filter(i => i.done).length}/${infos.length} · kaçan ${lostN}/${K}`;
+      $('goalSum').classList.toggle('warn', lostN >= K);
+      $('goalList').innerHTML = infos.map(i => `<li class="${i.done ? 'ok' : ''}"><span>${i.text}</span><b>${i.need > 1 ? (i.text.includes('₺') ? fmt(Math.floor(i.cur)) + ' / ' + fmt(i.need) : Math.floor(i.cur) + '/' + i.need) : ''}</b></li>`).join('')
+        + `<li class="lostRow${lostN >= K ? ' warn' : ''}"><span>Kaçan müşteri (sınır)</span><b>${lostN} / ${K}</b></li>`;
     }
     const sc = G.levelScore(S), max = Math.max(L.stars[1] * 1.15, sc), bar = $('scoreBar');
     if (bar.dataset.id !== L.id) { bar.dataset.id = L.id; bar.innerHTML = `<i></i><s data-s="★★" style="left:${(L.stars[0] / max * 100).toFixed(1)}%"></s><s data-s="★★★" style="left:${(L.stars[1] / max * 100).toFixed(1)}%"></s>`; bar.dataset.max = max; }
     bar.querySelector('i').style.width = Math.min(100, sc / +bar.dataset.max * 100).toFixed(1) + '%';
-    $('scoreTxt').textContent = `Şimdi bitirsen ${fmt(sc)} puan` + (L.hard ? ' · hiç müşteri kaçırma!' : '');
+    $('scoreTxt').textContent = `Şimdi bitirsen ${fmt(sc)} puan`;
     $('hint').textContent = task && task.key !== 'done' ? 'İpucu: ' + task.text : '';
   }
   // Kasada biriken para ve kombo
