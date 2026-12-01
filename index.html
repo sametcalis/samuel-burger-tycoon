@@ -79,13 +79,13 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
 .count.cash{background:#2f8a3f;color:#fff}
 .ring{width:34px;height:34px;border-radius:50%;background:conic-gradient(#f28c28 calc(var(--p,0)*360deg),#fff8 0);border:3px solid #fff}
 .float{font-size:24px;color:#2f8a3f;text-shadow:0 2px 0 #fff,0 0 6px #fff}
-.float.bad{color:#d33;font-size:18px}.float.fast{color:#e07b00;font-size:18px}
+.float.bad{color:#d33;font-size:18px}.float.fast{color:#e07b00;font-size:18px}.float.tip{color:#c98a00;font-size:18px}
 #joy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:#0002;border:3px solid #fff8;pointer-events:none;display:none}
 #joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#fffd;box-shadow:0 2px 0 #0003}
 .ov{position:fixed;inset:0;display:grid;place-items:center;background:rgba(60,32,14,.45);padding:16px}
 .ov[hidden]{display:none}
 .how{text-align:left;margin:10px 2px 0;padding:10px 12px 10px 28px;background:#fff7e6;border-radius:14px;font-size:14px;line-height:1.4;color:#5a4030}.how li{margin:3px 0}.how[hidden]{display:none}
-#pauseOv .card{max-height:calc(100vh - 32px);overflow-y:auto}
+#pauseOv .card,#endOv .card,#introOv .card{max-height:calc(100vh - 32px);overflow-y:auto}
 .card{width:min(420px,100%);background:var(--card);border-radius:22px;padding:24px 24px 20px;box-shadow:0 8px 0 rgba(60,30,10,.3);text-align:center}
 .card h1{font-size:44px;line-height:1.02;margin:0 0 4px;color:var(--accent);font-weight:800}
 .card h2{font-size:30px;margin:0 0 10px}
@@ -96,7 +96,57 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
 .btn.alt{background:#f3e3c3;color:var(--ink);box-shadow:0 4px 0 #cfb88f;font-size:18px}
 .btn:active{transform:translateY(3px);box-shadow:none}
 .note{font-size:12px;color:#8a6a50;margin-top:12px}
-@media(max-width:600px){.bubble>div{padding:2px 4px 3px}.bubble svg{width:16px;height:16px}.count{font-size:12px}.float{font-size:16px}.top{flex-wrap:wrap}#task{order:3;flex:1 1 100%}#wallet{font-size:21px}.coin{width:26px;height:26px;font-size:14px}#taskText{font-size:15px}.card h1{font-size:36px}#task{padding:6px 10px}}
+/* Kasadaki para, kombo */
+#pileChip{display:flex;align-items:center;gap:6px;margin:4px 0 0 8px;background:var(--card);border-radius:999px;padding:2px 10px 2px 4px;box-shadow:0 2px 0 rgba(60,30,10,.2);font-size:13px;font-weight:800;width:max-content}
+#pileChip i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;background:#6dbb5a;color:#fff;font-style:normal;font-size:12px}
+#pileChip.full{background:#fff0c2}
+#combo{margin:4px 0 0 8px;background:#2d1f14;color:#ffd34d;border-radius:999px;padding:1px 10px;font-size:14px;font-weight:800;width:max-content;transform-origin:left center}
+#combo[hidden]{display:none}#combo.pop{animation:pop .35s}
+@keyframes pop{0%{transform:scale(1.35)}100%{transform:scale(1)}}
+/* Level hedefleri ve süre / puan çubuğu */
+#goals{background:var(--card);border-radius:16px;padding:6px 12px 8px;box-shadow:0 3px 0 rgba(60,30,10,.25);min-width:0;max-width:440px;flex:1 1 280px}
+#goals[hidden]{display:none}
+#goals .gh{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px}
+#goals .gh .lvn{color:#a0603a;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+#goals .gh .tm{margin-left:auto;font-variant-numeric:tabular-nums;background:#f3e3c3;border-radius:8px;padding:0 8px}
+#goals .gh .tm.low{background:#e2463b;color:#fff}
+#goals ul{list-style:none;margin:4px 0 0;padding:0;font-size:14px;font-weight:700;line-height:1.3}
+#goals li{display:flex;gap:6px;align-items:baseline}#goals li b{margin-left:auto;font-variant-numeric:tabular-nums;color:#8a5a3a;font-size:13px}
+#goals li.ok{color:#2f8a3f}#goals li.ok b{color:#2f8a3f}
+#goals li::before{content:'○';color:#b9a487}#goals li.ok::before{content:'✓';color:#2f8a3f}
+#goals .hard{background:#2d1f14;color:#ffd34d;border-radius:6px;padding:0 6px;font-size:11px}
+#scoreBar{position:relative;height:12px;border-radius:8px;background:#ead9bb;margin-top:8px}
+#scoreBar i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(90deg,#f2b52e,#e2463b);transition:width .3s}
+#scoreBar s{position:absolute;top:-5px;width:2px;height:22px;background:#2d1f14;text-decoration:none}
+#scoreBar s::after{content:attr(data-s);position:absolute;top:-2px;left:3px;font-size:12px;font-weight:800;color:#c98a00;white-space:nowrap;text-shadow:0 1px 0 #fff}
+#scoreTxt{font-size:12px;font-weight:700;color:#8a5a3a;margin-top:3px}
+#hint{font-size:12px;font-weight:700;color:#7a5a40;margin-top:2px}
+#hint:empty{display:none}
+/* Ad, harita, giriş, sonuç */
+.card input.name{font:inherit;font-size:22px;font-weight:800;text-align:center;width:100%;border:3px solid #ead9bb;border-radius:14px;padding:8px;margin-top:10px;background:#fff;color:var(--ink)}
+.card input.name:focus{outline:none;border-color:#e2463b}
+#mapOv .card{width:min(560px,100%);max-height:calc(100vh - 32px);overflow-y:auto}
+.lvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px;margin-top:12px}
+.lv{border:0;font:inherit;border-radius:16px;background:#fff7e6;box-shadow:0 4px 0 #cfb88f;padding:8px 6px 6px;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:1px;min-height:112px}
+.lv .no{font-size:26px;font-weight:800;line-height:1}
+.lv .nm{font-size:13px;font-weight:700;line-height:1.15;min-height:30px;display:grid;place-items:center}
+.lv .st{font-size:20px;letter-spacing:1px;color:#d8c8a8}.lv .st b{color:#f2b52e;font-weight:400}
+.lv.hard{background:#3a2a1e;color:#fff3d6;box-shadow:0 4px 0 #1c120b}.lv.hard .no{color:#ffd34d}
+.lv.lock{opacity:.45;cursor:default}
+.lv.next{outline:3px solid #e2463b;outline-offset:2px}
+.totalStars{font-weight:800;color:#a0603a}
+#introOv ul,#endOv ul{list-style:none;padding:0;margin:10px 0;text-align:left;font-weight:700}
+#introOv li,#endOv li{display:flex;justify-content:space-between;gap:10px;padding:4px 2px;border-bottom:1px dashed #ead9bb}
+#introOv li::before{content:'•';color:#e2463b;margin-right:2px}
+#introOv .rule{background:#2d1f14;color:#ffd34d;border-radius:10px;padding:6px 10px;font-weight:800;margin-top:6px}
+.bigstars{font-size:54px;letter-spacing:6px;margin:6px 0;color:#e3d3b3}
+.bigstars span{display:inline-block;transform:scale(0);transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.bigstars span.on{transform:scale(1)}.bigstars span.lit{color:#f2b52e;text-shadow:0 3px 0 #c98a00}
+.endScore{font-size:30px;font-weight:800;margin:0}
+.thr{font-size:13px;color:#8a6a50}
+.btn[hidden],.card [hidden]{display:none!important}
+#introOv li span:first-of-type{margin-right:auto}
+@media(max-width:600px){.bubble>div{padding:2px 4px 3px}.bubble svg{width:16px;height:16px}.count{font-size:12px}.float{font-size:16px}.top{flex-wrap:wrap}#task{order:3;flex:1 1 100%}#wallet{font-size:21px}.coin{width:26px;height:26px;font-size:14px}#taskText{font-size:15px}.card h1{font-size:36px}#task{padding:6px 10px}#goals{order:3;flex:1 1 100%;max-width:none;padding:5px 10px 6px}#goals ul{font-size:13px}}
 </style>
 </head>
 <body>
@@ -104,7 +154,8 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
 <div id="labels"></div>
 <div id="hud">
   <div class="top">
-    <div><div id="wallet"><span class="coin">₺</span><span id="money">500</span></div><div id="stats"></div><div id="testBadge" hidden></div><div id="hype" hidden><span>Popülerlik</span><b><i></i></b><em>x1,0</em></div></div>
+    <div><div id="wallet"><span class="coin">₺</span><span id="money">500</span></div><div id="stats"></div><div id="testBadge" hidden></div><div id="hype" hidden><span>Popülerlik</span><b><i></i></b><em>x1,0</em></div><div id="pileChip" hidden title="Kasanın yanında biriken, henüz toplanmamış para"><i>₺</i><span id="pileTxt">Kasada 0 ₺</span></div><div id="combo" hidden></div></div>
+    <div id="goals" hidden><div class="gh"><span class="lvn" id="lvName"></span><span id="lvHard" class="hard" hidden>ZOR</span><span class="tm" id="lvTime">5:00</span></div><ul id="goalList"></ul><div id="scoreBar"><i></i></div><div id="scoreTxt"></div><div id="hint"></div></div>
     <div id="task"><small>GÖREV</small><div id="taskText">Dükkânı aç</div><div id="taskNeed"></div></div>
     <div class="hudBtns"><button id="teamBtn" class="roundBtn" aria-label="Ekip" title="Ekip: kasa / masa görevleri" hidden><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="8" cy="8" r="3.2" fill="#2d1f14"/><circle cx="16.5" cy="9" r="2.7" fill="#7a5a40"/><path d="M2.5 19c0-3.6 2.5-6 5.5-6s5.5 2.4 5.5 6z" fill="#2d1f14"/><path d="M12.6 19c.2-3 1.9-5 3.9-5 2.6 0 4.5 2.2 4.5 5z" fill="#7a5a40"/></svg></button>
     <button id="pauseBtn" aria-label="Duraklat"><i></i></button></div>
@@ -116,7 +167,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
 <div class="ov" id="startOv">
   <div class="card">
     <h1>Samuel Burger Tycoon</h1>
-    <p>500 ₺ ile boş bir dükkânın önündesin. Yürü, yatırım alanlarında dur, Samuel Burger'ı büyüt.</p>
+    <p>Kendi burger dükkânını kur. Her levelde hedefleri 5 dakika dolmadan bitir; hızlı servis ve bahşişle 3 yıldız topla.</p>
     <div class="keys">
       <b class="kb">WASD / oklar</b><span class="kb">yürü</span>
       <b class="tc">Dokun, sürükle</b><span class="tc">yürü (parmağını kaldırınca durur)</span>
@@ -126,8 +177,48 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
       <b class="kb">Esc</b><span class="kb">duraklat</span>
     </div>
     <button class="btn" id="playBtn">Oyna</button>
+    <button class="btn alt" id="mapBtn" hidden>Level haritası</button>
     <button class="btn alt" id="newBtn" hidden>Yeni oyun</button>
     <div class="note">Sürüm 1.0 · İlerleme bu tarayıcıda kaydedilir</div>
+  </div>
+</div>
+<div class="ov" id="nameOv" hidden>
+  <div class="card">
+    <h2>Restoranının adı ne?</h2>
+    <p>Tabelada bu ad yazacak. Sonra duraklatma menüsünden değiştirebilirsin.</p>
+    <input class="name" id="nameIn" maxlength="24" autocomplete="off" spellcheck="false" aria-label="Restoran adı">
+    <button class="btn" id="nameOk">Kaydet</button>
+  </div>
+</div>
+<div class="ov" id="mapOv" hidden>
+  <div class="card">
+    <h2 id="mapTitle">Leveller</h2>
+    <div class="totalStars" id="mapStars"></div>
+    <div class="lvgrid" id="lvGrid"></div>
+    <p class="note">Bir leveli geçince sıradaki açılır. Siyah kartlar zor levellerdir: tek müşteri kaçarsa biter. Geçtiğin leveli tekrar oynayıp yıldızını yükseltebilirsin.</p>
+    <button class="btn alt" id="mapName">Restoran adını değiştir</button>
+  </div>
+</div>
+<div class="ov" id="introOv" hidden>
+  <div class="card">
+    <h2 id="inTitle"></h2>
+    <div id="inRule"></div>
+    <ul id="inGoals"></ul>
+    <p class="thr" id="inThr"></p>
+    <button class="btn" id="inGo">Başla</button>
+    <button class="btn alt" id="inBack">Geri</button>
+  </div>
+</div>
+<div class="ov" id="endOv" hidden>
+  <div class="card">
+    <h2 id="endTitle"></h2>
+    <div class="bigstars" id="endStars"><span>★</span><span>★</span><span>★</span></div>
+    <p class="endScore" id="endScore"></p>
+    <p class="thr" id="endThr"></p>
+    <ul id="endStats"></ul>
+    <button class="btn" id="endNext">Sonraki level</button>
+    <button class="btn alt" id="endRetry">Tekrar oyna</button>
+    <button class="btn alt" id="endMap">Level haritası</button>
   </div>
 </div>
 <div class="ov" id="teamOv" hidden>
@@ -161,8 +252,14 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
       <li>Siparişler tek, ikili ya da üçlü gelir: hamburger, patates, kola. Baloncukta ne istediği yazar.</li>
       <li>Elindekileri kasanın yanındaki BIRAK tezgâhına koyabilirsin; boş elle gelince geri alırsın. Çalışanlar da oradan alır.</li>
       <li>Ekip düğmesinden çalışanları kasa ile masalar arasında kaydırabilir ya da tazminat ödeyip kovabilirsin.</li>
-      <li>Ne yapacağını bilmiyorsan üstteki göreve bak.</li>
+      <li>Her levelin hedefleri üstte yazar; 5 dakika dolmadan hepsini bitir. Geçince en az 1 yıldız alırsın.</li>
+      <li>Puan = kazandığın para + hızlı servisler + kalan süre − kaçan müşteriler. Çubuktaki ★ çizgilerini geç, 2 ya da 3 yıldız al.</li>
+      <li>Art arda hızlı servis kombo yapar; kombo büyüdükçe bahşiş artar. Kasada biriken parayı sol üstte görürsün.</li>
+      <li>Ne yapacağını bilmiyorsan hedeflerin altındaki ipucuna ve yerdeki oka bak.</li>
     </ul>
+    <button class="btn alt" id="pRetry" hidden>Leveli baştan başlat</button>
+    <button class="btn alt" id="pMap" hidden>Level haritası</button>
+    <button class="btn alt" id="pName" hidden>Restoran adını değiştir</button>
     <button class="btn alt" id="soundBtn">Ses: Açık</button>
     <button class="btn alt" id="vibBtn">Titreşim: Açık</button>
     <button class="btn alt" id="resetBtn">Yeni oyun</button>
@@ -200,7 +297,11 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     // Sipariş kaç çeşit ürün: [tek, ikili, üçlü] olasılık ağırlıkları
     orderMix: [0.45, 0.35, 0.2],
     // Kovulan çalışan için tazminat: işe alım fiyatının bu oranı
-    severanceRate: 0.5
+    severanceRate: 0.5,
+    // Bahşiş ve kombo: hızlı serviste fiyatın bu oranı x kombo (en fazla comboMax), comboWindow sn içinde yeni hızlı servis gelmezse kombo sıfırlanır
+    tipRate: 0.1, comboMax: 5, comboWindow: 15,
+    // Level puanı: kazanılan para + hızlı servis başına + kalan saniye başına − kaçan müşteri başına
+    levelTime: 300, scoreFast: 10, scoreTime: 5, scoreLost: 50
   };
   const ITEMS = ['burger', 'fries', 'cola'];
 
@@ -479,6 +580,15 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
       for (let i = 0; i < lvl(s, 'garcon'); i++) addStaff(s, 'garcon', true);
       if (Array.isArray(save.staffRoles)) s.staff.filter(isServer).forEach((w, i) => { const r = save.staffRoles[i]; if (r === 'queue' || r === 'dine') w.role = r; });
       if (Array.isArray(save.customers)) restoreCustomers(s, save);
+      s.combo = save.combo | 0; s.maxCombo = save.maxCombo | 0;
+      const lv = save.level;
+      if (lv && LEVEL_BY_ID[lv.id]) {
+        const sold = emptyInv(); for (const k of ITEMS) sold[k] = Math.max(0, (lv.sold && lv.sold[k]) | 0);
+        const T = LEVEL_BY_ID[lv.id].time || CONFIG.levelTime;
+        s.lv = { id: lv.id, t: Math.max(0, Math.min(T, num(lv.t, T))), earned: Math.max(0, +lv.earned || 0), tips: Math.max(0, +lv.tips || 0),
+          fast: lv.fast | 0, sales: lv.sales | 0, sold, maxCombo: lv.maxCombo | 0, lost0: Math.min(lv.lost0 | 0, s.lost), result: lv.result === 'win' || lv.result === 'fail' ? lv.result : null,
+          why: lv.why || null, score: lv.score | 0, stars: lv.stars | 0 };
+      }
       resolveCollisions(s);
     }
     return s;
@@ -543,7 +653,8 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
         else Object.assign(o, { seat: c.seat, seated: !!c.seated, served: !!c.served, eatT: +c.eatT.toFixed(2) });
         return o;
       }),
-      spawnT: +s.spawnT.toFixed(2), dineT: +s.dineT.toFixed(2), spawned: s.spawned, lost: s.lost
+      spawnT: +s.spawnT.toFixed(2), dineT: +s.dineT.toFixed(2), spawned: s.spawned, lost: s.lost,
+      level: s.lv ? Object.assign({}, s.lv, { sold: Object.assign({}, s.lv.sold), t: +s.lv.t.toFixed(2) }) : undefined, combo: s.combo || 0, maxCombo: s.maxCombo || 0
     };
   }
 
@@ -750,7 +861,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
   function customerLeaves(s, c, happy) {
     const oldSlot = c.slot, side = c.id % 2 ? 1 : -1;
     c.state = 'leaving'; c.reservedBy = null; c.mood = happy ? 'happy' : 'angry';
-    if (!happy) { s.lost++; s.hype = Math.max(0, s.hype - CONFIG.hypeLost); emit(s, { type: 'angry', x: c.x, z: c.z }); }
+    if (!happy) { s.lost++; s.combo = 0; s.hype = Math.max(0, s.hype - CONFIG.hypeLost); emit(s, { type: 'angry', x: c.x, z: c.z }); }
     if (c.kind === 'dine') {
       const st = SEATS[c.seat] || c;
       const back = isExp(st) ? HALL.slice().reverse().map(p => ({ x: p.x, z: p.z })) : [{ x: -0.3, z: c.z + 0.9 }];
@@ -770,11 +881,26 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     s.hype = Math.max(0, Math.min(1, (s.hype || 0) + (fast ? CONFIG.hypeFast : -CONFIG.hypeSlow)));
     if (fast) s.fastServes++;
     emit(s, { type: fast ? 'fast' : 'slow', x: c.x, z: c.z });
+    // Kombo ve bahşiş: art arda hızlı servis bahşişi büyütür
+    if (!s.lv) return;
+    if (fast) {
+      s.combo = (s.combo || 0) + 1; s.comboT = 0; s.maxCombo = Math.max(s.maxCombo || 0, s.combo);
+      const tip = Math.max(1, Math.round(priceOf(c) * CONFIG.tipRate * Math.min(s.combo, CONFIG.comboMax)));
+      s.pile += tip; if (s.lv) { s.lv.tips += tip; s.lv.earned += tip; s.lv.fast++; s.lv.maxCombo = Math.max(s.lv.maxCombo, s.combo); }
+      emit(s, { type: 'tip', amount: tip, combo: s.combo, x: c.x, z: c.z });
+    } else s.combo = 0;
+  }
+  // Level istatistiği: satılan sipariş, ürün ve kazanç
+  function trackSale(s, c, amount) {
+    if (!s.lv) return;
+    s.lv.earned += amount; s.lv.sales++;
+    for (const k of ITEMS) s.lv.sold[k] += c.order[k] || 0;
   }
   // Satış parası kasanın yanındaki yığına gider
   function sell(s, c, by) {
     const amount = priceOf(c);
     s.pile += amount; s.totalSales++; s.dirty = true;
+    trackSale(s, c, amount);
     rateService(s, c);
     emit(s, { type: 'sale', x: c.x, z: c.z, amount, by });
     customerLeaves(s, c, true);
@@ -854,7 +980,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
       if (c.served) {
         c.eatT += dt;
         if (c.eatT >= CONFIG.eatTime) {
-          const amount = priceOf(c); s.pile += amount; s.totalSales++; s.dirty = true;
+          const amount = priceOf(c); s.pile += amount; s.totalSales++; s.dirty = true; trackSale(s, c, amount);
           emit(s, { type: 'sale', x: c.x, z: c.z, amount, by: 'table' });
           customerLeaves(s, c, true);
         }
@@ -1077,8 +1203,10 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
 
   function step(s, dt, input) {
     dt = Math.min(dt, 0.1);
+    if (s.lv && s.lv.result) return; // level bitti: oyun durur
     ensureUnlocks(s);
     s.time += dt;
+    if (s.combo) { s.comboT = (s.comboT || 0) + dt; if (s.comboT > CONFIG.comboWindow) { s.combo = 0; s.comboT = 0; emit(s, { type: 'comboEnd' }); } }
     s.hype = Math.max(0, (s.hype || 0) - CONFIG.hypeDecay * dt);
     // Popülerlik bir kez yükselip sıfıra düşerse "popülerliği yükselt" görevi başlar
     if (s.hype > 0.001) s.hypeEver = true;
@@ -1094,6 +1222,76 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     tickPlayerTableServe(s, dt);
     tickCollect(s, dt);
     tickStaff(s, dt);
+    tickLevel(s, dt);
+  }
+
+  // ================= LEVELLER =================
+  // Her level kendi başlangıç düzeniyle açılır; hedefleri süre bitmeden tamamlayınca geçilir.
+  // Hedef türleri: buy (yatırımı al), lvl (yatırımı n. seviyeye çıkar), tables (n masa açık), sales (n sipariş teslim),
+  // sell (n adet ürün sat), earn (n ₺ kazan), fast (n hızlı servis), combo (xN kombo yap). Zor levelde noLoss: tek müşteri kaçarsa biter.
+  const LEVELS = [
+    { id: 'L1', name: 'Açılış günü', start: { money: 500 }, goals: [{ t: 'buy', id: 'shop_01' }, { t: 'buy', id: 'grill_01' }, { t: 'sales', n: 8 }], stars: [1300, 1550] },
+    { id: 'L2', name: 'Ekip kuruyoruz', start: { money: 300, unlocks: ['grill_01'] }, goals: [{ t: 'buy', id: 'waiter_01' }, { t: 'buy', id: 'cook_01' }, { t: 'sales', n: 25 }], stars: [1950, 2250] },
+    { id: 'L3', name: 'İlk masalar', start: { money: 400, unlocks: ['cook_01'] }, goals: [{ t: 'tables', n: 3 }, { t: 'buy', id: 'garcon' }, { t: 'earn', n: 1500 }], stars: [2350, 2750] },
+    { id: 'Z1', name: 'Kusursuz servis', hard: true, after: 'L3', start: { money: 200, unlocks: ['cook_01'] }, goals: [{ t: 'earn', n: 1500 }], noLoss: true, stars: [2400, 2850] },
+    { id: 'L4', name: 'Patates zamanı', start: { money: 800, unlocks: ['table_02', 'grill_buffer_02', 'grill_02'], levels: { garcon: 1 } }, goals: [{ t: 'buy', id: 'fryer' }, { t: 'sell', item: 'fries', n: 12 }, { t: 'earn', n: 2500 }], stars: [3150, 3700] },
+    { id: 'L5', name: 'Soğuk kola', start: { money: 600, unlocks: ['fryer', 'cook_02', 'table_03'], levels: { garcon: 1, waiter_01: 2 } }, goals: [{ t: 'buy', id: 'fridge' }, { t: 'sell', item: 'cola', n: 12 }, { t: 'earn', n: 3000 }], stars: [3700, 4300] },
+    { id: 'Z2', name: 'Öğle yoğunluğu', hard: true, after: 'L5', start: { money: 300, unlocks: ['fridge', 'queue_02', 'table_02'], levels: { waiter_01: 2, garcon: 2 } }, goals: [{ t: 'earn', n: 3000 }], noLoss: true, stars: [3850, 4500] },
+    { id: 'L6', name: 'Büyük salon', start: { money: 1500, unlocks: ['fridge', 'table_05', 'queue_02'], levels: { garcon: 2, waiter_01: 2 } }, goals: [{ t: 'buy', id: 'expansion_01' }, { t: 'tables', n: 8 }, { t: 'earn', n: 3000 }], stars: [3700, 4350] },
+    { id: 'L7', name: 'Hız ustaları', start: { money: 1000, unlocks: ['expansion_01', 'table_08'], levels: { garcon: 3, waiter_01: 2, fryer_speed: 2, fryer_cap: 1 } }, goals: [{ t: 'lvl', id: 'cook_speed', n: 2 }, { t: 'lvl', id: 'cola_speed', n: 2 }, { t: 'earn', n: 4000 }], stars: [4800, 5600] },
+    { id: 'L8', name: 'Tam kapasite', start: { money: 1000, unlocks: ['expansion_01', 'table_10', 'carry'], levels: { waiter_01: 3, garcon: 5, fryer_speed: 3, fryer_cap: 2 } }, goals: [{ t: 'earn', n: 5000 }, { t: 'combo', n: 5 }], stars: [5900, 6900] },
+    { id: 'Z3', name: 'Efsane gün', hard: true, after: 'L8', start: { money: 500, unlocks: ['fridge', 'queue_02', 'table_05', 'carry'], levels: { waiter_01: 3, garcon: 4, fryer_speed: 3, fryer_cap: 2 } }, goals: [{ t: 'earn', n: 10000 }], noLoss: true, stars: [10500, 12300] }
+  ];
+  const LEVEL_BY_ID = Object.fromEntries(LEVELS.map(l => [l.id, l]));
+  const ITEM_NAMES = { burger: 'hamburger', fries: 'patates', cola: 'kola' };
+  const BUY_TEXT = { shop_01: 'Dükkânı aç', grill_01: 'Izgarayı kur', waiter_01: 'Servis elemanı al', cook_01: 'Aşçı al', garcon: 'Garson al', fryer: 'Patates makinesi kur', fridge: 'Kola dolabı kur', expansion_01: 'Restoranı genişlet', grill_02: 'İkinci ızgarayı kur', cook_02: 'İkinci aşçıyı al', queue_02: 'Bekleme alanını büyüt' };
+  const fmtN = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  function goalInfo(s, g) {
+    const lv = s.lv || { sales: 0, earned: 0, fast: 0, maxCombo: 0, sold: emptyInv() };
+    let cur = 0, need = g.n || 1, text = '';
+    if (g.t === 'buy') { cur = done(s, g.id) ? 1 : 0; need = 1; text = BUY_TEXT[g.id] || ((UNLOCK_BY_ID[g.id] || {}).name + ' al'); }
+    else if (g.t === 'lvl') { cur = lvl(s, g.id); text = `${(UNLOCK_BY_ID[g.id] || {}).name} seviye ${g.n}`; }
+    else if (g.t === 'tables') { cur = TABLES.filter(t => done(s, t.id)).length; text = `${g.n} masa aç`; }
+    else if (g.t === 'sales') { cur = lv.sales; text = `${g.n} sipariş teslim et`; }
+    else if (g.t === 'sell') { cur = lv.sold[g.item] || 0; text = `${g.n} ${ITEM_NAMES[g.item]} sat`; }
+    else if (g.t === 'earn') { cur = lv.earned; text = `${fmtN(g.n)} ₺ kazan`; }
+    else if (g.t === 'fast') { cur = lv.fast; text = `${g.n} hızlı servis yap`; }
+    else if (g.t === 'combo') { cur = lv.maxCombo; text = `x${g.n} kombo yap`; }
+    return { cur: Math.min(cur, need), need, done: cur >= need, text };
+  }
+  // Level başlangıç kaydı: listedeki yatırımlar ve ön koşulları alınmış gelir
+  function levelSave(levelId) {
+    const L = LEVEL_BY_ID[levelId]; if (!L) return null;
+    const st = L.start || {}, need = new Set(['shop_01']), lv = Object.assign({}, st.levels || {});
+    const add = id => { if (need.has(id) || !UNLOCK_BY_ID[id]) return; need.add(id); for (const p of UNLOCK_BY_ID[id].pre) add(p); };
+    for (const id of (st.unlocks || []).concat(Object.keys(lv))) add(id);
+    if (!(st.unlocks || []).length && !Object.keys(lv).length) need.delete('shop_01');
+    const s = createGame();
+    for (const id of need) s.unlocks[id].level = Math.max(1, Math.min(maxLevel(UNLOCK_BY_ID[id]), lv[id] || 1));
+    for (const u of UNLOCKS) if (u.reveal && need.has(u.id)) s.revealed[u.id] = true;
+    s.wallet = st.money != null ? st.money : CONFIG.startMoney;
+    if (need.has('grill_01')) { s.totalSales = 1; s.collected = 1; }
+    const sv = serialize(s);
+    sv.level = { id: L.id, t: L.time || CONFIG.levelTime, earned: 0, tips: 0, fast: 0, sales: 0, sold: emptyInv(), maxCombo: 0, lost0: 0, result: null };
+    return sv;
+  }
+  function levelScore(s) {
+    const lv = s.lv; if (!lv) return 0;
+    const lost = Math.max(0, s.lost - lv.lost0);
+    return Math.max(0, Math.round(lv.earned + lv.fast * CONFIG.scoreFast + Math.max(0, lv.t) * CONFIG.scoreTime - lost * CONFIG.scoreLost));
+  }
+  function starsFor(L, score) { return 1 + (score >= L.stars[0] ? 1 : 0) + (score >= L.stars[1] ? 1 : 0); }
+  function tickLevel(s, dt) {
+    const lv = s.lv; if (!lv || lv.result) return;
+    const L = LEVEL_BY_ID[lv.id]; if (!L) return;
+    lv.t -= dt;
+    const end = (ok, why) => {
+      lv.result = ok ? 'win' : 'fail'; lv.why = why; lv.score = levelScore(s); lv.stars = ok ? starsFor(L, lv.score) : 0; s.dirty = true;
+      emit(s, { type: 'levelEnd', ok, why, score: lv.score, stars: lv.stars });
+    };
+    if (L.noLoss && s.lost > lv.lost0) return end(false, 'lost');
+    if (L.goals.every(g => goalInfo(s, g).done)) return end(true, 'goals');
+    if (lv.t <= 0) { lv.t = 0; return end(false, 'time'); }
   }
 
   function zoneState(s, u) {
@@ -1208,6 +1406,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     createGame, serialize, step, getTask, zoneState, getLayout, applyLayout, resetActors, DEFAULT_LAYOUT,
     setDefaults, fryTime, testSave, setRole, moveRole, roleCounts, fryerCap, bufferCap, queueCap, carryCap, cookTime, staffSpeed, hypeBoost, costOf, lvl, maxLevel, maxed, done, prereqsMet,
     front, onPad, inZone, needs, waitingDiners, invTotal,
+    obstacles, LEVELS, LEVEL_BY_ID, levelSave, goalInfo, levelScore, starsFor,
     ITEMS, colaCap, colaTime, menuItems, severance, canFire, fireStaff, staffCounts, had, priceOf
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Game = api;
@@ -1249,7 +1448,16 @@ const LAYOUT_KEY = 'kofte_tycoon_layout_v2';
 function loadLayout() { try { const r = localStorage.getItem(LAYOUT_KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
 G.applyLayout(loadLayout());
 let save = loadSave();
+// Level modu: eski serbest oyun kaydı (level bilgisi olmayan) artık kullanılmaz
+if (!TEST_MODE && save && !save.level) { save = null; clearSave(); }
 const testInfo = TEST_MODE && save && save.test ? save.test : null;
+// Level ilerlemesi: her levelin en iyi yıldızı ve puanı
+const PROG_KEY = 'kofte_levels_v1';
+let prog = (() => { try { const p = JSON.parse(localStorage.getItem(PROG_KEY)); if (p && p.stars) return p; } catch (e) {} return { stars: {}, best: {} }; })();
+const saveProg = () => { try { localStorage.setItem(PROG_KEY, JSON.stringify(prog)); } catch (e) {} };
+const prevNormal = L => { const i = G.LEVELS.indexOf(L); for (let k = i - 1; k >= 0; k--) if (!G.LEVELS[k].hard) return G.LEVELS[k]; return null; };
+const levelOpen = L => L.hard ? (prog.stars[L.after] || 0) >= 1 : (!prevNormal(L) || (prog.stars[prevNormal(L).id] || 0) >= 1);
+const levelLabel = L => { if (L.hard) return 'Zor ' + (G.LEVELS.filter(x => x.hard).indexOf(L) + 1); return String(G.LEVELS.filter(x => !x.hard).indexOf(L) + 1); };
 let S = G.createGame(save);
 window.__game = () => S;
 
@@ -1344,11 +1552,16 @@ const signGroup = new T.Group(); scene.add(signGroup);
 const signFadeMat = new T.MeshLambertMaterial({ color: WALL_TOP, transparent: true });
 for (const x of [-1.15, 1.15]) { const m = new T.Mesh(new T.BoxGeometry(0.3, 3.1, 0.34), signFadeMat); m.position.set(x, 1.55, 5); m.castShadow = true; signGroup.add(m); }
 // Tabela
+// Restoran adı (oyuncu verir, tabelada yazar)
+const NAME_KEY = 'kofte_shop_name';
+let shopName = (() => { try { return localStorage.getItem(NAME_KEY) || ''; } catch (e) { return ''; } })();
+const signText = () => (shopName || 'Samuel Burger').toLocaleUpperCase('tr-TR');
 const drawSign = (g, w, h) => {
   g.fillStyle = '#e2463b'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff3d6'; g.fillRect(10, 10, w - 20, h - 20);
+  const txt = signText();
   g.textAlign = 'center'; g.textBaseline = 'middle'; let fs = 92; g.font = `800 ${fs}px ${FONT}`;
-  while (g.measureText('SAMUEL BURGER').width > w - 70 && fs > 30) { fs -= 2; g.font = `800 ${fs}px ${FONT}`; }
-  g.fillStyle = '#e2463b'; g.fillText('SAMUEL BURGER', w / 2, h / 2 + 6);
+  while (g.measureText(txt).width > w - 70 && fs > 24) { fs -= 2; g.font = `800 ${fs}px ${FONT}`; }
+  g.fillStyle = '#e2463b'; g.fillText(txt, w / 2, h / 2 + 6);
 };
 const signTex = canvasTex(768, 160, drawSign);
 const signRed = new T.MeshLambertMaterial({ color: '#e2463b', transparent: true }), signFace = new T.MeshLambertMaterial({ map: signTex, transparent: true });
@@ -1689,7 +1902,14 @@ function readInput() {
 
 // ---------- Menüler ----------
 let started = false, paused = false, resetArm = false;
-if (save && !TEST_MODE) { $('playBtn').textContent = 'Devam et'; $('newBtn').hidden = false; }
+const activeRun = () => !TEST_MODE && S.lv && !S.lv.result;
+function refreshStart() {
+  if (TEST_MODE) return;
+  const L = S.lv && G.LEVEL_BY_ID[S.lv.id];
+  $('playBtn').textContent = activeRun() ? `Devam et · Level ${levelLabel(L)}` : 'Oyna';
+  $('mapBtn').hidden = !activeRun(); $('newBtn').hidden = true;
+}
+refreshStart();
 if (TEST_MODE) {
   document.body.classList.add('testmode');
   const nm = testInfo ? testInfo.name : null;
@@ -1706,12 +1926,97 @@ function start() {
   // Telefonda tam ekran (desteklemeyen tarayıcıda sessizce geçilir)
   if (IS_TOUCH && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
 }
-$('playBtn').onclick = start;
+$('playBtn').onclick = () => {
+  if (TEST_MODE || activeRun()) { start(); return; }
+  if (!shopName) openName(openMap); else openMap();
+};
+$('mapBtn').onclick = openMap;
+
+// ---------- Restoran adı ----------
+let nameAfter = null;
+function openName(after) {
+  nameAfter = after || null; hideOverlays(); $('nameOv').hidden = false;
+  const inp = $('nameIn'); inp.value = shopName || 'Samuel Burger'; setTimeout(() => { inp.focus(); inp.select(); }, 50);
+}
+function saveName() {
+  const v = $('nameIn').value.replace(/\s+/g, ' ').trim().slice(0, 24);
+  shopName = v || 'Samuel Burger'; try { localStorage.setItem(NAME_KEY, shopName); } catch (e) {}
+  signRedraw(); $('nameOv').hidden = true;
+  const a = nameAfter; nameAfter = null; if (a) a(); else if (started) togglePause(true);
+}
+$('nameOk').onclick = saveName;
+$('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') saveName(); e.stopPropagation(); });
+
+// ---------- Level haritası, giriş ve sonuç ----------
+function hideOverlays() { for (const id of ['startOv', 'nameOv', 'mapOv', 'introOv', 'endOv', 'pauseOv', 'teamOv']) $(id).hidden = true; }
+const starStr = n => '<b>' + '★'.repeat(n) + '</b>' + '★'.repeat(3 - n);
+function openMap() {
+  ensureAudio(); hideOverlays(); started = false; paused = false; document.body.classList.remove('playing');
+  const total = G.LEVELS.reduce((a, L) => a + (prog.stars[L.id] || 0), 0);
+  $('mapTitle').textContent = (shopName || 'Samuel Burger') + ' · Leveller';
+  $('mapStars').textContent = `★ ${total} / ${G.LEVELS.length * 3}`;
+  const next = G.LEVELS.find(L => !L.hard && levelOpen(L) && !(prog.stars[L.id] >= 1)) || G.LEVELS.find(L => levelOpen(L) && !(prog.stars[L.id] >= 1));
+  $('lvGrid').innerHTML = G.LEVELS.map(L => { const open = levelOpen(L), st = prog.stars[L.id] || 0;
+    return `<button class="lv${L.hard ? ' hard' : ''}${open ? '' : ' lock'}${L === next ? ' next' : ''}" data-id="${L.id}"${open ? '' : ' disabled aria-disabled="true"'}><span class="no">${open ? levelLabel(L) : '🔒'}</span><span class="nm">${L.name}</span><span class="st">${starStr(st)}</span></button>`; }).join('');
+  for (const b of $('lvGrid').querySelectorAll('.lv')) b.onclick = () => { if (!b.disabled) openIntro(b.dataset.id); };
+  $('mapOv').hidden = false;
+}
+$('mapName').onclick = () => openName(openMap);
+let introId = null;
+function openIntro(id) {
+  const L = G.LEVEL_BY_ID[id]; introId = id; hideOverlays();
+  const tmp = G.createGame(G.levelSave(id)), mins = Math.round((L.time || C.levelTime) / 60);
+  $('inTitle').textContent = `Level ${levelLabel(L)} · ${L.name}`;
+  $('inRule').innerHTML = L.hard ? '<div class="rule">Zor level: tek müşteri bile kızıp giderse level biter.</div>' : '';
+  $('inGoals').innerHTML = L.goals.map(g => `<li><span>${G.goalInfo(tmp, g).text}</span></li>`).join('') + `<li><span>Süre</span><b>${mins} dakika</b></li><li><span>Başlangıç parası</span><b>${fmt(tmp.wallet)} ₺</b></li>`;
+  $('inThr').textContent = `Hedefleri bitir: ★ · ${fmt(L.stars[0])} puan: ★★ · ${fmt(L.stars[1])} puan: ★★★` + (prog.best[id] ? ` · En iyin: ${fmt(prog.best[id])}` : '');
+  $('introOv').hidden = false;
+}
+$('inGo').onclick = () => beginLevel(introId);
+$('inBack').onclick = openMap;
+function beginLevel(id) { resetWorld(G.levelSave(id)); hideOverlays(); start(); }
+function showEnd() {
+  const lv = S.lv; if (!lv || !lv.result) return;
+  const L = G.LEVEL_BY_ID[lv.id], win = lv.result === 'win';
+  hideOverlays(); paused = true; started = false; document.body.classList.remove('playing');
+  $('endTitle').textContent = win ? `Level ${levelLabel(L)} tamam!` : lv.why === 'lost' ? 'Bir müşteri kaçtı' : 'Süre doldu';
+  const lost = S.lost - lv.lost0, used = (L.time || C.levelTime) - lv.t;
+  $('endScore').textContent = win ? `${fmt(lv.score)} puan` : '';
+  $('endThr').textContent = win ? `★★ ${fmt(L.stars[0])} · ★★★ ${fmt(L.stars[1])}` + (prog.best[L.id] === lv.score ? ' · Yeni rekor!' : '') : (lv.why === 'lost' ? 'Zor levelde hiç müşteri kaçırmamalısın. Bir daha dene!' : 'Hedefleri 5 dakika dolmadan bitirmelisin. Bir daha dene!');
+  const row = (a, b) => `<li><span>${a}</span><b>${b}</b></li>`;
+  $('endStats').innerHTML = row('Kazanç', fmt(Math.round(lv.earned)) + ' ₺') + row('Bahşiş', fmt(Math.round(lv.tips)) + ' ₺') + row('Teslim edilen sipariş', lv.sales)
+    + row('Hızlı servis', lv.fast) + row('En yüksek kombo', 'x' + lv.maxCombo) + row('Kaçan müşteri', lost) + row('Süre', mmss(used))
+    + (win ? row('Süre bonusu', '+' + fmt(Math.round(Math.max(0, lv.t) * C.scoreTime))) : '');
+  const sp = $('endStars').querySelectorAll('span');
+  sp.forEach(e => e.className = '');
+  sp.forEach((e, i) => setTimeout(() => { e.className = 'on' + (i < lv.stars ? ' lit' : ''); if (i < lv.stars) sfx.coin(); }, 350 + i * 380));
+  const nextL = G.LEVELS.slice(G.LEVELS.indexOf(L) + 1).find(x => levelOpen(x) && !x.hard) || G.LEVELS.slice(G.LEVELS.indexOf(L) + 1).find(levelOpen);
+  $('endNext').hidden = !win || !nextL; $('endNext').onclick = () => nextL && openIntro(nextL.id);
+  $('endRetry').onclick = () => openIntro(L.id);
+  $('endOv').hidden = false;
+  refreshStart();
+}
+$('endMap').onclick = openMap;
+function onLevelEnd(ev) {
+  const L = G.LEVEL_BY_ID[S.lv.id];
+  if (ev.ok) {
+    prog.stars[L.id] = Math.max(prog.stars[L.id] || 0, ev.stars);
+    prog.best[L.id] = Math.max(prog.best[L.id] || 0, ev.score); saveProg();
+    burst(S.player.x, S.player.z); sfx.unlock && sfx.unlock();
+  } else sfx.bad();
+  writeSave(); keys.clear(); joy.on = false; joyEl.style.display = 'none';
+  setTimeout(showEnd, 900);
+}
+const mmss = sec => { sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
 function newGame() { if (TEST_MODE) { restartTest(); return; } clearSave(); location.hash = ''; resetWorld(); }
+$('pRetry').onclick = () => { if (S.lv) { togglePause(false); openIntro(S.lv.id); } };
+$('pMap').onclick = () => { writeSave(); openMap(); };
+$('pName').onclick = () => openName();
 function togglePause(force) {
   if (!started) return;
   if (!$('teamOv').hidden) { openTeam(false); return; }
   paused = force !== undefined ? force : !paused; $('pauseOv').hidden = !paused; resetArm = false; $('resetBtn').textContent = TEST_MODE ? 'Testi baştan başlat' : 'Yeni oyun';
+  const lvMode = !!S.lv && !TEST_MODE; $('pRetry').hidden = $('pMap').hidden = $('pName').hidden = !lvMode; $('resetBtn').hidden = lvMode;
   keys.clear(); joy.on = false; joyEl.style.display = 'none';
 }
 $('pauseBtn').onclick = () => togglePause(true);
@@ -1760,13 +2065,14 @@ function applyUnlockVisuals(animate) {
   for (const tb of G.TABLES) if (G.done(S, tb.id)) tableGroup(tb.id).visible = true;
   const exp = G.done(S, 'expansion_01'); expRoom.visible = exp; buildLeftWall(exp);
 }
-function resetWorld() {
-  S = G.createGame(null);
+function resetWorld(sv) {
+  S = G.createGame(sv ? JSON.parse(JSON.stringify(sv)) : null);
   for (const m of custMeshes.values()) { m.visible = false; custPool.push(m); } custMeshes.clear();
   for (const m of staffMeshes.values()) scene.remove(m); staffMeshes.clear();
   for (const z of Object.values(zones)) z.key = '';
   for (const f of floats) f.e.remove(); floats.length = 0;
   applyUnlockVisuals(false); writeSave();
+  lastGoalKey = ''; comboShown = 0;
 }
 applyUnlockVisuals(false);
 
@@ -1786,6 +2092,8 @@ function handleEvents() {
     if (ev.type === 'pay') { sfx.tick(); const u = G.UNLOCK_BY_ID[ev.id], now = performance.now(); if (now - lastPayFly > 90) { lastPayFly = now; flyCoin(pp, new T.Vector3(u.x + (Math.random() - 0.5) * 0.5, 0.05, u.z + (Math.random() - 0.5) * 0.4)); } }
     else if (ev.type === 'unlock') onUnlock(ev);
     else if (ev.type === 'sale') { sfx.coin(); floatText('+' + ev.amount + ' ₺', P.x, P.z); for (let i = 0; i < 3; i++) setTimeout(() => flyCoin(new T.Vector3(ev.x, 1.4, ev.z), new T.Vector3(P.x + (Math.random() - 0.5) * 0.4, 0.3, P.z)), i * 70); }
+    else if (ev.type === 'tip') { floatText(`+${ev.amount} bahşiş${ev.combo > 1 ? ' · x' + ev.combo : ''}`, ev.x, ev.z, false, 'tip'); }
+    else if (ev.type === 'levelEnd') onLevelEnd(ev);
     else if (ev.type === 'collect') { sfx.tick(); flyCoin(new T.Vector3(P.x, 0.4, P.z), pp); bumpT = 0.12; }
     else if (ev.type === 'reveal') { burst(ev.x, ev.z); beep(660, 0.12, 'triangle', 0.1); beep(990, 0.16, 'triangle', 0.1, 0.1); }
     else if (ev.type === 'served') sfx.pick();
@@ -1957,6 +2265,32 @@ function frame(now) {
   } else arrow.visible = false;
   $('taskText').textContent = task.text;
   $('taskNeed').textContent = task.need ? `${fmt(task.need)} ₺ daha kazan` : '';
+  // Level: hedefler, süre, puan çubuğu
+  const lv = S.lv, lvOn = !!lv && !TEST_MODE;
+  $('goals').hidden = !lvOn; $('task').hidden = lvOn;
+  if (lvOn) {
+    const L = G.LEVEL_BY_ID[lv.id];
+    $('lvName').textContent = `Level ${levelLabel(L)} · ${L.name}`; $('lvHard').hidden = !L.hard;
+    const te = $('lvTime'); te.textContent = mmss(lv.t); te.classList.toggle('low', lv.t <= 30 && !lv.result);
+    const infos = L.goals.map(g => G.goalInfo(S, g));
+    const gk = infos.map(i => i.text + i.cur + i.done).join('|');
+    if (gk !== lastGoalKey) {
+      if (lastGoalKey && infos.some((i, k) => i.done && !(lastInfos[k] || {}).done)) { sfx.unlock && sfx.unlock(); floatText('Hedef tamam!', S.player.x, S.player.z, false, 'tip'); }
+      lastGoalKey = gk; lastInfos = infos;
+      $('goalList').innerHTML = infos.map(i => `<li class="${i.done ? 'ok' : ''}"><span>${i.text}</span><b>${i.need > 1 ? (i.text.includes('₺') ? fmt(Math.floor(i.cur)) + ' / ' + fmt(i.need) : Math.floor(i.cur) + '/' + i.need) : ''}</b></li>`).join('');
+    }
+    const sc = G.levelScore(S), max = Math.max(L.stars[1] * 1.15, sc), bar = $('scoreBar');
+    if (bar.dataset.id !== L.id) { bar.dataset.id = L.id; bar.innerHTML = `<i></i><s data-s="★★" style="left:${(L.stars[0] / max * 100).toFixed(1)}%"></s><s data-s="★★★" style="left:${(L.stars[1] / max * 100).toFixed(1)}%"></s>`; bar.dataset.max = max; }
+    bar.querySelector('i').style.width = Math.min(100, sc / +bar.dataset.max * 100).toFixed(1) + '%';
+    $('scoreTxt').textContent = `Şimdi bitirsen ${fmt(sc)} puan` + (L.hard ? ' · hiç müşteri kaçırma!' : '');
+    $('hint').textContent = task && task.key !== 'done' ? 'İpucu: ' + task.text : '';
+  }
+  // Kasada biriken para ve kombo
+  const pc = $('pileChip'); pc.hidden = !G.done(S, 'grill_01');
+  $('pileTxt').textContent = `Kasada ${fmt(S.pile)} ₺`; pc.classList.toggle('full', S.pile >= 200);
+  const cb = $('combo'), cv = S.combo || 0;
+  cb.hidden = !(lvOn && cv >= 2);
+  if (cv !== comboShown) { comboShown = cv; if (cv >= 2) { cb.textContent = `Kombo x${Math.min(cv, C.comboMax)}${cv > C.comboMax ? '+' : ''} · bahşiş artıyor`; cb.classList.remove('pop'); void cb.offsetWidth; cb.classList.add('pop'); } }
 
   // Animasyonlar
   for (let i = pop.length - 1; i >= 0; i--) { const p = pop[i]; p.t += dt / 0.45; const k = Math.min(1, p.t), s = 1 + 2.70158 * Math.pow(k - 1, 3) + 1.70158 * Math.pow(k - 1, 2); const gk = p.g.userData.k || 1; p.g.scale.setScalar(Math.max(0.01, s) * gk); if (k >= 1) { p.g.scale.setScalar(gk); pop.splice(i, 1); } }
@@ -1999,7 +2333,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 function angDiff(a, b) { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; }
-let fontsReady = 0;
+let fontsReady = 0, lastGoalKey = '', lastInfos = [], comboShown = 0;
 if (document.fonts) document.fonts.load(`800 32px 'Baloo 2'`).then(() => { fontsReady = 1; signRedraw(); }).catch(() => {});
 function signRedraw() {
   const redraw = (tex, fn) => { const c = tex.image, g = c.getContext('2d'); fn(g, c.width, c.height); tex.needsUpdate = true; };
