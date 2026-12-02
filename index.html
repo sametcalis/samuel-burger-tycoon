@@ -161,6 +161,12 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
 .gameSub{font-size:14px;font-weight:800;color:#a0603a;letter-spacing:.06em;text-transform:uppercase;margin:-4px 0 6px}
 .shopTag{font-size:15px;font-weight:800;color:#e2463b;margin-bottom:-4px}
 .backBtn{display:block;border:0;background:#f3e3c3;color:var(--ink);font:inherit;font-weight:800;font-size:15px;border-radius:999px;padding:6px 14px;margin:0 0 6px;cursor:pointer;box-shadow:0 2px 0 #cfb88f}
+.btn.wa{background:#25d366;box-shadow:0 4px 0 #128c4a}
+.btn.daily{background:linear-gradient(135deg,#ff9f1c,#e2463b);display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.btn.daily small{display:block;font-size:13px;font-weight:700;opacity:.92;margin-top:2px}
+.dailyHead{font-size:44px;line-height:1;margin:2px 0}.dailyDate{font-size:13px;font-weight:800;color:#a0603a;text-transform:uppercase;letter-spacing:.06em}
+.dailyDesc{font-weight:700;margin:6px 0 2px}
+.endItems{display:flex;justify-content:center;gap:14px;margin:6px 0 2px;font-weight:800;font-size:18px}
 .modeNote{font-size:12px;color:#8a6a50;margin:8px 0 0}
 .btn[hidden],.card [hidden]{display:none!important}
 #introOv li span:first-of-type{margin-right:auto}
@@ -197,8 +203,9 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     </div>
     <button class="btn" id="playBtn">Level modu</button>
     <button class="btn alt" id="mapBtn" hidden>Level haritası</button>
+    <button class="btn daily" id="dailyBtn"><span><span id="dailyIcon">📅</span> <span id="dailyTxt">Günün meydan okuması</span></span><small id="dailySub"></small></button>
     <button class="btn alt2" id="classicBtn">Klasik mod</button>
-    <p class="modeNote" id="modeNote">Level modu: hedefli 5 dakikalık bölümler, yıldız topla. Klasik mod: süre yok, restoranını istediğin kadar büyüt.</p>
+    <p class="modeNote" id="modeNote">Level modu: hedefli 5 dakikalık bölümler, yıldız topla. Günün meydan okuması: her gün herkese aynı 3 dakikalık senaryo, skorunu arkadaşlarınla paylaş. Klasik mod: süre yok, restoranını istediğin kadar büyüt.</p>
     <button class="btn alt" id="newBtn" hidden>Yeni oyun</button>
     <div class="note">Sürüm 1.0 · İlerleme bu tarayıcıda kaydedilir</div>
   </div>
@@ -238,9 +245,12 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     <p class="endScore" id="endScore"></p>
     <p class="thr" id="endThr"></p>
     <ul id="endStats"></ul>
+    <button class="btn wa" id="endShare" hidden>WhatsApp'ta paylaş</button>
+    <p class="note" id="shareNote" hidden></p>
     <button class="btn" id="endNext">Sonraki level</button>
     <button class="btn alt" id="endRetry">Tekrar oyna</button>
     <button class="btn alt" id="endMap">Level haritası</button>
+    <button class="btn alt" id="endHome" hidden>Ana menü</button>
   </div>
 </div>
 <div class="ov" id="teamOv" hidden>
@@ -558,7 +568,13 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
   const cookTime = s => CONFIG.cookTime * Math.pow(1 - CONFIG.cookSpeedStep, lvl(s, 'cook_speed'));
   const staffSpeed = s => CONFIG.staffSpeed * (1 + CONFIG.staffSpeedStep * lvl(s, 'staff_speed'));
   const hypeBoost = s => 1 + (s.hype || 0) * CONFIG.hypeMaxBoost;
-  const spawnInterval = s => CONFIG.spawnInterval[done(s, 'queue_02') ? 1 : 0] / hypeBoost(s);
+  // Günün olayı etkileri (sadece günlük modda): müşteri hızı, sabır, sipariş büyüklüğü, ürün tercihi, bahşiş, dalgalar
+  const NO_EV = {};
+  function evOf(s) { const L = s.lv && getLevel(s.lv.id); return (L && L.ev) || NO_EV; }
+  function waveOn(s) { const e = evOf(s); if (!e.wave || !s.lv) return false; const L = getLevel(s.lv.id), el = (L.time || CONFIG.levelTime) - s.lv.t; return el % e.wave[0] >= e.wave[0] - e.wave[1]; }
+  const spawnBoost = s => { const e = evOf(s); return (e.spawn || 1) * (waveOn(s) ? evOf(s).wave[2] : 1); };
+  const spawnInterval = s => CONFIG.spawnInterval[done(s, 'queue_02') ? 1 : 0] / hypeBoost(s) / spawnBoost(s);
+  const patienceFor = s => CONFIG.patience * (evOf(s).patience || 1);
   const prereqsMet = (s, u) => u.pre.every(p => had(s, p)) && (!u.reveal || !!s.revealed[u.id]);
   const inZone = (p, u) => Math.abs(p.x - u.x) <= u.hw && Math.abs(p.z - u.z) <= u.hd;
   const onPad = (p, pad) => Math.hypot(p.x - pad.x, p.z - pad.z) <= pad.r;
@@ -609,9 +625,9 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
       if (Array.isArray(save.customers)) restoreCustomers(s, save);
       s.combo = save.combo | 0; s.maxCombo = save.maxCombo | 0;
       const lv = save.level;
-      if (lv && LEVEL_BY_ID[lv.id]) {
+      if (lv && getLevel(lv.id)) {
         const sold = emptyInv(); for (const k of ITEMS) sold[k] = Math.max(0, (lv.sold && lv.sold[k]) | 0);
-        const T = LEVEL_BY_ID[lv.id].time || CONFIG.levelTime;
+        const T = getLevel(lv.id).time || CONFIG.levelTime;
         s.lv = { id: lv.id, t: Math.max(0, Math.min(T, num(lv.t, T))), earned: Math.max(0, +lv.earned || 0), tips: Math.max(0, +lv.tips || 0),
           fast: lv.fast | 0, sales: lv.sales | 0, sold, maxCombo: lv.maxCombo | 0, lost0: Math.min(lv.lost0 | 0, s.lost), result: lv.result === 'win' || lv.result === 'fail' ? lv.result : null,
           why: lv.why || null, score: lv.score | 0, stars: lv.stars | 0 };
@@ -630,9 +646,10 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
       if (!r || (r.kind !== 'queue' && r.kind !== 'dine')) continue;
       const c = {
         id: s.nextId++, kind: r.kind, x: num(r.x, 0), z: num(r.z, 6.4), face: num(r.face, 0), path: ptList(r.path),
-        patience: Math.max(0.5, Math.min(CONFIG.patience, num(r.patience, CONFIG.patience))), reservedBy: null,
+        pmax: Math.max(5, Math.min(CONFIG.patience * 2, num(r.pmax, CONFIG.patience))), reservedBy: null,
         look: (r.look | 0) % 11, moving: false, mood: null, order: cnt(r.order), got: cnt(r.got)
       };
+      c.patience = Math.max(0.5, Math.min(c.pmax, num(r.patience, c.pmax)));
       if (!invTotal(c.order)) c.order.burger = 1;
       for (const k of ITEMS) c.got[k] = Math.min(c.got[k], c.order[k]);
       if (r.kind === 'queue') {
@@ -675,7 +692,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
       hiredBefore: UNLOCKS.filter(u => s.unlocks[u.id] && s.unlocks[u.id].ever && !done(s, u.id)).map(u => u.id), staffRoles: s.staff.filter(isServer).map(w => w.role),
       playerPosition: { x: +s.player.x.toFixed(2), y: 0, z: +s.player.z.toFixed(2) }, totalSales: s.totalSales,
       customers: s.customers.filter(c => c.state !== 'leaving').map(c => {
-        const o = { kind: c.kind, x: +c.x.toFixed(2), z: +c.z.toFixed(2), face: +c.face.toFixed(2), path: c.path.map(p => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2) })), patience: +c.patience.toFixed(2), look: c.look, order: c.order, got: c.got };
+        const o = { kind: c.kind, x: +c.x.toFixed(2), z: +c.z.toFixed(2), face: +c.face.toFixed(2), path: c.path.map(p => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2) })), patience: +c.patience.toFixed(2), pmax: +(c.pmax || CONFIG.patience).toFixed(2), look: c.look, order: c.order, got: c.got };
         if (c.kind === 'queue') Object.assign(o, { slot: c.slot, arrived: c.arrived, noTimeout: !!c.noTimeout });
         else Object.assign(o, { seat: c.seat, seated: !!c.seated, served: !!c.served, eatT: +c.eatT.toFixed(2) });
         return o;
@@ -847,11 +864,17 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     const o = emptyInv();
     const menu = menuItems(s);
     if (tutorial || menu.length === 1) { o.burger = 1; return o; }
-    const mix = CONFIG.orderMix.slice(0, menu.length).map(v => Math.max(0, +v || 0));
+    const ev = evOf(s), mix = (ev.mix || CONFIG.orderMix).slice(0, menu.length).map(v => Math.max(0, +v || 0));
     let tot = mix.reduce((a, b) => a + b, 0), r = rand(s) * (tot || 1), n = 1;
     if (tot > 0) for (let i = 0; i < mix.length; i++) { if (r < mix[i]) { n = i + 1; break; } r -= mix[i]; n = i + 1; }
     const pool = menu.slice();
-    for (let i = 0; i < n && pool.length; i++) o[pool.splice(Math.floor(rand(s) * pool.length), 1)[0]] = 1;
+    const w = k => (ev.itemW && ev.itemW[k] != null ? ev.itemW[k] : 1);
+    for (let i = 0; i < n && pool.length; i++) {
+      const tw = pool.reduce((a, k) => a + w(k), 0); let r2 = rand(s) * tw, j = 0;
+      for (; j < pool.length - 1; j++) { if (r2 < w(pool[j])) break; r2 -= w(pool[j]); }
+      o[pool.splice(j, 1)[0]] = 1;
+    }
+    if (!invTotal(o)) o[menu[0]] = 1;
     return o;
   }
   const needs = c => { const n = {}; for (const k of ITEMS) n[k] = (c.order[k] || 0) - (c.got[k] || 0); return n; };
@@ -878,7 +901,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     const side = s.spawned % 2 ? 1 : -1, slot = activeCustomers(s).length;
     s.customers.push({
       id: s.nextId++, kind: 'queue', x: side * 9.5, z: 9.2, face: 0, state: 'queue', slot, arrived: false,
-      path: [{ x: 0, z: 6.4 }, { x: 0, z: 4.3 }].concat(queueWalk(s, slot)), patience: CONFIG.patience,
+      path: [{ x: 0, z: 6.4 }, { x: 0, z: 4.3 }].concat(queueWalk(s, slot)), patience: patienceFor(s), pmax: patienceFor(s),
       noTimeout: s.spawned === 0, reservedBy: null, look: (s.spawned * 7 + 3) % 11, moving: true, mood: null,
       order: makeOrder(s, s.spawned === 0), got: emptyInv()
     });
@@ -904,7 +927,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
   }
   // Bekleme süresi sabrın yarısını geçmeden servis → popülerlik artar
   function rateService(s, c) {
-    const fast = c.noTimeout || c.patience >= CONFIG.patience / 2;
+    const fast = c.noTimeout || c.patience >= (c.pmax || CONFIG.patience) / 2;
     s.hype = Math.max(0, Math.min(1, (s.hype || 0) + (fast ? CONFIG.hypeFast : -CONFIG.hypeSlow)));
     if (fast) s.fastServes++;
     emit(s, { type: fast ? 'fast' : 'slow', x: c.x, z: c.z });
@@ -912,7 +935,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     if (!s.lv) return;
     if (fast) {
       s.combo = (s.combo || 0) + 1; s.comboT = 0; s.maxCombo = Math.max(s.maxCombo || 0, s.combo);
-      const tip = Math.max(1, Math.round(priceOf(c) * CONFIG.tipRate * Math.min(s.combo, CONFIG.comboMax)));
+      const tip = Math.max(1, Math.round(priceOf(c) * CONFIG.tipRate * (evOf(s).tip || 1) * Math.min(s.combo, CONFIG.comboMax)));
       s.pile += tip; if (s.lv) { s.lv.tips += tip; s.lv.earned += tip; s.lv.fast++; s.lv.maxCombo = Math.max(s.lv.maxCombo, s.combo); }
       emit(s, { type: 'tip', amount: tip, combo: s.combo, x: c.x, z: c.z });
     } else s.combo = 0;
@@ -988,7 +1011,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     s.customers.push({
       id: s.nextId++, kind: 'dine', x: side * 9.5, z: 9.2, face: 0, state: 'dine', seat, seated: false, served: false, eatT: 0,
       path: [{ x: 0, z: 6.4 }, { x: 0, z: 4.3 }].concat(hallIn(st), [{ x: st.x, z: st.z + 0.9 }, { x: st.x, z: st.z }]),
-      patience: CONFIG.patience, reservedBy: null, look: (s.spawned * 7 + 3) % 11, moving: true, mood: null,
+      patience: patienceFor(s), pmax: patienceFor(s), reservedBy: null, look: (s.spawned * 7 + 3) % 11, moving: true, mood: null,
       order: makeOrder(s), got: emptyInv()
     });
     s.spawned++;
@@ -997,7 +1020,8 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
   function serveDiner(s, c, by) { c.served = true; c.reservedBy = null; c.eatT = 0; rateService(s, c); emit(s, { type: 'served', x: c.x, z: c.z, by }); }
   function tickDiners(s, dt) {
     if (TABLES.some(t => done(s, t.id))) {
-      if (freeSeats(s).length) { s.dineT += dt; if (s.dineT >= CONFIG.dineSpawnInterval / hypeBoost(s)) { s.dineT = 0; spawnDiner(s); } }
+      const dm = evOf(s).dine != null ? evOf(s).dine : 1;
+      if (dm > 0 && freeSeats(s).length) { s.dineT += dt; if (s.dineT >= CONFIG.dineSpawnInterval / hypeBoost(s) / dm / (waveOn(s) ? evOf(s).wave[2] : 1)) { s.dineT = 0; spawnDiner(s); } }
       else s.dineT = 0;
     }
     for (const c of s.customers) {
@@ -1269,6 +1293,70 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     { id: 'C10', name: 'Efsane gün',     goals: [{ t: 'earn', n: 8000 },  { t: 'sell', item: 'burger', n: 100 }, { t: 'sell', item: 'fries', n: 60 }, { t: 'sell', item: 'cola', n: 45 }], lostMax: 2, stars: [8900, 10450] }
   ];
   const LEVEL_BY_ID = Object.fromEntries(LEVELS.map(l => [l.id, l]));
+
+  // ================= GÜNÜN MEYDAN OKUMASI =================
+  // Her gün herkese aynı senaryo: bir olay + hazır bir restoran + başlangıç parası. 3 dakikada en yüksek puanı topla.
+  // Puan = kazanılan para (bahşiş dahil) + hızlı servis × 10 − kaçan müşteri × 50. Yıldızlar puana göre.
+  const PRESETS = {
+    small: { unlocks: ['grill_01', 'waiter_01', 'cook_01', 'grill_buffer_02', 'table_01', 'table_02'], levels: { garcon: 1 } },
+    mid: { unlocks: ['grill_01', 'waiter_01', 'cook_01', 'grill_buffer_02', 'queue_02', 'grill_02', 'cook_02', 'table_01', 'table_02', 'table_03', 'table_04', 'fryer'], levels: { garcon: 2, waiter_01: 2, fryer_speed: 1 } },
+    big: { unlocks: ['grill_01', 'waiter_01', 'cook_01', 'grill_buffer_02', 'queue_02', 'grill_02', 'cook_02', 'table_01', 'table_02', 'table_03', 'table_04', 'table_05', 'fryer', 'fridge', 'carry', 'expansion_01', 'table_06', 'table_07', 'table_08'],
+      levels: { garcon: 3, waiter_01: 2, fryer_speed: 1, fryer_cap: 1, cook_speed: 1 } },
+    noStaff: { unlocks: ['grill_01', 'grill_buffer_02', 'queue_02', 'grill_02'], levels: {}, onLeave: ['waiter_01', 'cook_01'] }
+  };
+  const EVENTS = [
+    { key: 'match', icon: '⚽', name: 'Maç günü', desc: 'Maç var! Herkes kola istiyor ve siparişler kalabalık.', preset: 'big', money: 300,
+      ev: { itemW: { burger: 1, fries: 1, cola: 3.5 }, mix: [0.15, 0.4, 0.45], spawn: 1.15 } },
+    { key: 'rain', icon: '🌧️', name: 'Yağmurlu gün', desc: 'Kimse içeride oturmuyor; herkes kasadan alıp gidiyor, kuyruk hiç bitmiyor.', preset: 'small', money: 700,
+      ev: { dine: 0, spawn: 1.7 } },
+    { key: 'impatient', icon: '⏱️', name: 'Sabırsız şehir', desc: 'Müşteriler çok az bekliyor ama hızlı servise bol bahşiş bırakıyor.', preset: 'mid', money: 400,
+      ev: { patience: 0.55, tip: 2.5 } },
+    { key: 'rush', icon: '🔥', name: 'Öğle yoğunluğu', desc: 'Öğle arası! Kasaya da masalara da müşteri yağıyor.', preset: 'small', money: 900,
+      ev: { spawn: 1.5, dine: 1.5 } },
+    { key: 'fries', icon: '🍟', name: 'Patates festivali', desc: 'Bugün herkes patates istiyor. Fritöz yetişebilecek mi?', preset: 'mid', money: 500,
+      ev: { itemW: { burger: 1, fries: 4, cola: 1 }, mix: [0.35, 0.45, 0.2] } },
+    { key: 'nostaff', icon: '🧑‍🍳', name: 'Ekip izinde', desc: 'Bütün çalışanlar izinde, salon kapalı. İki ızgara hazır; kimi ne zaman işe alacağına sen karar ver.', preset: 'noStaff', money: 600,
+      ev: { spawn: 1.15 } },
+    { key: 'waves', icon: '🌊', name: 'Dalga dalga', desc: 'Her 45 saniyede bir otobüs dolusu müşteri geliyor; 15 saniye boyunca kalabalık üç katına çıkıyor.', preset: 'mid', money: 500,
+      ev: { wave: [45, 15, 3] } },
+    { key: 'family', icon: '👨‍👩‍👧', name: 'Aile günü', desc: 'Kalabalık aileler geliyor: siparişler büyük, masalar dolu, bahşişler cömert.', preset: 'big', money: 400,
+      ev: { mix: [0.05, 0.3, 0.65], dine: 1.4, tip: 1.6 } }
+  ];
+  const DAILY_TIME = 180;
+  // Senaryo zorluğu: yıldız eşikleri (bot ile ayarlandı) ve kaçan müşteri sınırı (aşılırsa restoran erken kapanır)
+  const DAILY_TUNE = { family: [4050, 5100], fries: [2900, 3600], rain: [2100, 2650], waves: [3300, 4100], rush: [2650, 3350], match: [3850, 4850], nostaff: [2100, 2650], impatient: [3800, 4750] };
+  const DAILY_LOST = { match: 8, rain: 8, impatient: 10, rush: 8, fries: 8, nostaff: 10, waves: 8, family: 10 };
+  const pad2 = n => String(n).padStart(2, '0');
+  const dailyId = (d = new Date()) => 'D' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate());
+  function dailyEvent(id) {
+    const y = +id.slice(1, 5), m = +id.slice(5, 7), d = +id.slice(7, 9);
+    const day = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+    return EVENTS[((day * 5 + 3) % EVENTS.length + EVENTS.length) % EVENTS.length];  // art arda günler farklı olay
+  }
+  const DAILY_CACHE = {};
+  function getLevel(id) {
+    if (!id) return null;
+    if (LEVEL_BY_ID[id]) return LEVEL_BY_ID[id];
+    if (!/^D\d{8}$/.test(id)) return null;
+    if (!DAILY_CACHE[id]) {
+      const E = dailyEvent(id);
+      DAILY_CACHE[id] = { id, daily: true, event: E, name: E.name, goals: [], ev: E.ev, time: DAILY_TIME, lostMax: DAILY_LOST[E.key], stars: DAILY_TUNE[E.key] };
+    }
+    return DAILY_CACHE[id];
+  }
+  function dailySave(L) {
+    const E = L.event, P = PRESETS[E.preset], need = new Set(['shop_01']), lv = Object.assign({}, P.levels);
+    const add = id => { if (need.has(id) || !UNLOCK_BY_ID[id]) return; need.add(id); for (const p of UNLOCK_BY_ID[id].pre) add(p); };
+    for (const id of P.unlocks.concat(Object.keys(lv))) add(id);
+    const s = createGame();
+    for (const id of need) s.unlocks[id].level = Math.max(1, Math.min(maxLevel(UNLOCK_BY_ID[id]), lv[id] || 1));
+    for (const id of (P.onLeave || [])) { s.unlocks[id].level = 0; s.unlocks[id].paid = 0; s.unlocks[id].ever = true; }  // izinde: tekrar işe alınabilir
+    for (const u of UNLOCKS) if (u.reveal && need.has(u.id)) s.revealed[u.id] = true;
+    s.wallet = E.money; s.totalSales = 1; s.collected = 1; s.hype = 0.25; s.hypeEver = true;
+    const sv = serialize(s);
+    sv.level = { id: L.id, t: L.time, earned: 0, tips: 0, fast: 0, sales: 0, sold: emptyInv(), maxCombo: 0, lost0: 0, result: null };
+    return sv;
+  }
   const ITEM_NAMES = { burger: 'hamburger', fries: 'patates', cola: 'kola' };
   const BUY_TEXT = { shop_01: 'Dükkânı aç', grill_01: 'Izgarayı kur', waiter_01: 'Servis elemanı al', cook_01: 'Aşçı al', garcon: 'Garson al', fryer: 'Patates makinesi kur', fridge: 'Kola dolabı kur', expansion_01: 'Restoranı genişlet', grill_02: 'İkinci ızgarayı kur', cook_02: 'İkinci aşçıyı al', queue_02: 'Bekleme alanını büyüt' };
   // Bir ürünü satabilmek için eksik yatırımlar (önce alınması gerekenler başta)
@@ -1294,7 +1382,8 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
   }
   // Level başlangıç kaydı: önceki levelin sonundaki restoran (base) ya da ilk level için boş dükkân
   function levelSave(levelId, base) {
-    const L = LEVEL_BY_ID[levelId]; if (!L) return null;
+    const L = getLevel(levelId); if (!L) return null;
+    if (L.daily) return dailySave(L);
     let sv;
     if (base) {
       sv = JSON.parse(JSON.stringify(base));
@@ -1313,18 +1402,23 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
   const lostIn = s => s.lv ? Math.max(0, s.lost - s.lv.lost0) : 0;
   function levelScore(s) {
     const lv = s.lv; if (!lv) return 0;
-    const lost = Math.max(0, s.lost - lv.lost0);
-    return Math.max(0, Math.round(lv.earned + lv.fast * CONFIG.scoreFast + Math.max(0, lv.t) * CONFIG.scoreTime - lost * CONFIG.scoreLost));
+    const lost = Math.max(0, s.lost - lv.lost0), L = getLevel(lv.id), tb = L && L.daily ? 0 : Math.max(0, lv.t) * CONFIG.scoreTime;
+    return Math.max(0, Math.round(lv.earned + lv.fast * CONFIG.scoreFast + tb - lost * CONFIG.scoreLost));
   }
   function starsFor(L, score) { return 1 + (score >= L.stars[0] ? 1 : 0) + (score >= L.stars[1] ? 1 : 0); }
   function tickLevel(s, dt) {
     const lv = s.lv; if (!lv || lv.result) return;
-    const L = LEVEL_BY_ID[lv.id]; if (!L) return;
+    const L = getLevel(lv.id); if (!L) return;
     lv.t -= dt;
     const end = (ok, why) => {
       lv.result = ok ? 'win' : 'fail'; lv.why = why; lv.score = levelScore(s); lv.stars = ok ? starsFor(L, lv.score) : 0; s.dirty = true;
       emit(s, { type: 'levelEnd', ok, why, score: lv.score, stars: lv.stars });
     };
+    if (L.daily) {  // günlük mod: süre bitene kadar puan topla; kayıp sınırı aşılırsa restoran erken kapanır (puan yine sayılır)
+      if (L.lostMax != null && lostIn(s) > L.lostMax) return end(true, 'lost');
+      if (lv.t <= 0) { lv.t = 0; return end(true, 'time'); }
+      return;
+    }
     if (lostIn(s) > (L.lostMax | 0)) return end(false, 'lost');
     if (L.goals.every(g => goalInfo(s, g).done)) return end(true, 'goals');
     if (lv.t <= 0) { lv.t = 0; return end(false, 'time'); }
@@ -1442,7 +1536,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     createGame, serialize, step, getTask, zoneState, getLayout, applyLayout, resetActors, DEFAULT_LAYOUT,
     setDefaults, fryTime, testSave, setRole, moveRole, roleCounts, fryerCap, bufferCap, queueCap, carryCap, cookTime, staffSpeed, hypeBoost, costOf, lvl, maxLevel, maxed, done, prereqsMet,
     front, onPad, inZone, needs, waitingDiners, invTotal,
-    obstacles, LEVELS, LEVEL_BY_ID, levelSave, carrySave, lostIn, missingFor, goalInfo, levelScore, starsFor,
+    obstacles, LEVELS, LEVEL_BY_ID, getLevel, EVENTS, dailyId, dailyEvent, waveOn, levelSave, carrySave, lostIn, missingFor, goalInfo, levelScore, starsFor,
     ITEMS, colaCap, colaTime, menuItems, severance, canFire, fireStaff, staffCounts, had, priceOf
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Game = api;
@@ -1459,8 +1553,11 @@ const TEST_MODE = location.hash === '#test';
 const TEST_KEY = 'kofte_tycoon_test_v1';
 // Oyun modu: 'level' ya da 'classic' (eski serbest oyun); her modun kaydı ayrı
 const LEVEL_KEY = 'kofte_tycoon_save_v1', CLASSIC_KEY = 'kofte_classic_save_v1', MODE_KEY = 'kofte_mode';
-let mode = (() => { try { return localStorage.getItem(MODE_KEY) === 'classic' ? 'classic' : 'level'; } catch (e) { return 'level'; } })();
-const keyFor = m => TEST_MODE ? TEST_KEY : m === 'classic' ? CLASSIC_KEY : LEVEL_KEY;
+const DAILY_KEY = 'kofte_daily_save_v1';
+let mode = (() => { try { const m = localStorage.getItem(MODE_KEY); return m === 'classic' || m === 'daily' ? m : 'level'; } catch (e) { return 'level'; } })();
+const keyFor = m => TEST_MODE ? TEST_KEY : m === 'classic' ? CLASSIC_KEY : m === 'daily' ? DAILY_KEY : LEVEL_KEY;
+// Kayıt bu moda ait mi? (günlük modda sadece bugünün senaryosu geçerli)
+const saveFits = (m, sv) => !!sv && (m === 'classic' ? !sv.level : !!sv.level && (m === 'daily' ? sv.level.id === G.dailyId() : !!G.LEVEL_BY_ID[sv.level.id]));
 let SAVE_KEY = keyFor(mode);
 addEventListener('hashchange', () => location.reload());
 const $ = id => document.getElementById(id);
@@ -1473,7 +1570,7 @@ function loadSave(key = SAVE_KEY) {
   return null;
 }
 function writeSave() {
-  if (!TEST_MODE && mode === 'level' && !S.lv) return;  // level modunda sadece başlamış level kaydedilir
+  if (!TEST_MODE && mode !== 'classic' && !S.lv) return;  // level/günlük modda sadece başlamış oyun kaydedilir
   try {
     const prev = localStorage.getItem(SAVE_KEY);
     if (prev) localStorage.setItem(SAVE_KEY + '_bak', prev);
@@ -1494,9 +1591,9 @@ if (!TEST_MODE) try {
   if (old && !old.level) { if (!localStorage.getItem(CLASSIC_KEY)) localStorage.setItem(CLASSIC_KEY, JSON.stringify(old)); localStorage.removeItem(LEVEL_KEY); localStorage.removeItem(LEVEL_KEY + '_bak'); }
 } catch (e) {}
 let save = loadSave();
-if (!TEST_MODE && save && (mode === 'level') !== !!save.level) save = null;
+if (!TEST_MODE && save && !saveFits(mode, save)) save = null;
 // Eski level sisteminden kalan yarım level (artık olmayan level) atılır
-if (!TEST_MODE && save && save.level && !G.LEVEL_BY_ID[save.level.id]) { save = null; try { localStorage.removeItem(LEVEL_KEY); localStorage.removeItem(LEVEL_KEY + '_bak'); } catch (e) {} }
+if (!TEST_MODE && save && save.level && !G.getLevel(save.level.id)) { save = null; try { localStorage.removeItem(LEVEL_KEY); localStorage.removeItem(LEVEL_KEY + '_bak'); } catch (e) {} }
 const testInfo = TEST_MODE && save && save.test ? save.test : null;
 // Level ilerlemesi: her levelin en iyi yıldızı ve puanı
 const PROG_KEY = 'kofte_levels_v2';
@@ -1973,24 +2070,50 @@ let started = false, paused = false, resetArm = false;
 const activeRun = () => !TEST_MODE && S.lv && !S.lv.result;
 function levelRunInfo() {
   const sv = mode === 'level' ? (S.lv ? { level: S.lv } : null) : loadSave(LEVEL_KEY);
-  return sv && sv.level && !sv.level.result ? G.LEVEL_BY_ID[sv.level.id] : null;
+  return sv && sv.level && !sv.level.result ? G.getLevel(sv.level.id) : null;
 }
 function refreshStart() {
-  if (TEST_MODE) { $('classicBtn').hidden = true; $('modeNote').hidden = true; $('playBtn').textContent = 'Oyna'; return; }
+  if (TEST_MODE) { $('classicBtn').hidden = true; $('dailyBtn').hidden = true; $('modeNote').hidden = true; $('playBtn').textContent = 'Oyna'; return; }
   const L = levelRunInfo(); let hasClassic = mode === 'classic';
   if (!hasClassic) try { hasClassic = !!localStorage.getItem(CLASSIC_KEY); } catch (e) {}
   $('playBtn').textContent = L ? `Level modu · Devam et (Level ${levelLabel(L)})` : 'Level modu';
   $('mapBtn').hidden = !L; $('newBtn').hidden = true;
   $('classicBtn').textContent = hasClassic ? 'Klasik mod · Devam et' : 'Klasik mod';
+  const DL = G.getLevel(G.dailyId()), db = dailyBest();
+  $('dailyIcon').textContent = DL.event.icon; $('dailyTxt').textContent = 'Günün meydan okuması';
+  const run = mode === 'daily' && S.lv && S.lv.id === DL.id && !S.lv.result;
+  $('dailySub').textContent = DL.name + (run ? ' · Devam et' : db ? ` · En iyin ${fmt(db.best)} ${'★'.repeat(db.stars)}` : '');
 }
 // Modu değiştir: mevcut oyunu kaydet, diğer modun kaydını yükle
 function switchMode(m) {
   if (TEST_MODE || m === mode) return;
   writeSave(); mode = m; SAVE_KEY = keyFor(m);
   try { localStorage.setItem(MODE_KEY, m); } catch (e) {}
-  let sv = loadSave(); if (sv && (m === 'level') !== !!sv.level) sv = null;
-  if (m === 'level' && !sv) { resetWorld(null); clearSave(); return; }  // boş dünya; level haritadan seçilince başlar
+  let sv = loadSave(); if (sv && !saveFits(m, sv)) sv = null;
+  if (m !== 'classic' && !sv) { resetWorld(null); clearSave(); return; }  // boş dünya; level/senaryo seçilince başlar
   resetWorld(sv);
+}
+// ---------- Günün meydan okuması ----------
+const DAILY_BEST_KEY = 'kofte_daily_best_v1';
+function dailyBest() { try { const b = JSON.parse(localStorage.getItem(DAILY_BEST_KEY)); return b && b.id === G.dailyId() ? b : null; } catch (e) { return null; } }
+function trDate(id) { const d = new Date(+id.slice(1, 5), +id.slice(5, 7) - 1, +id.slice(7, 9)); return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }); }
+const PRESET_TR = { small: 'Küçük dükkân: 1 ızgara, aşçı, servis elemanı, 2 masa, 1 garson', mid: 'Orta boy restoran: 2 ızgara, 2 aşçı, fritöz, 4 masa, 2 garson',
+  big: 'Büyük restoran: 2 ızgara, fritöz, kola dolabı, ikinci salon, 8 masa, 3 garson', noStaff: '2 ızgara ve geniş bekleme alanı; çalışan yok, salon kapalı' };
+$('dailyBtn').onclick = () => {
+  switchMode('daily');
+  const go = () => { if (activeRun() && S.lv.id === G.dailyId()) { hideOverlays(); start(); } else openDailyIntro(); };
+  if (!shopName) openName(go); else go();
+};
+function openDailyIntro() {
+  const L = G.getLevel(G.dailyId()), E = L.event, db = dailyBest(); hideOverlays(); introId = L.id;
+  const tmp = G.createGame(G.levelSave(L.id));
+  $('inTitle').innerHTML = `<div class="dailyDate">Günün meydan okuması · ${trDate(L.id)}</div><div class="dailyHead">${E.icon}</div>${E.name}`;
+  $('inRule').innerHTML = `<p class="dailyDesc">${E.desc}</p><div class="rule">3 dakikada en yüksek puanı topla. ${L.lostMax + 1}. müşteri kaçarsa restoran erken kapanır.</div>`;
+  $('inGoals').innerHTML = `<li><span>Restoranın: ${PRESET_TR[E.preset]}</span></li><li><span>Başlangıç parası</span><b>${fmt(tmp.wallet)} ₺</b></li><li><span>Süre</span><b>3 dakika</b></li>`
+    + `<li><span>Puan: kazanç + hızlı servis × 10 − kaçan müşteri × 50</span></li>`;
+  $('inThr').textContent = `★★ ${fmt(L.stars[0])} · ★★★ ${fmt(L.stars[1])} puan` + (db ? ` · Bugünkü en iyin: ${fmt(db.best)} (${db.tries} deneme)` : '') + ' · Herkes bugün aynı senaryoyu oynuyor.';
+  $('inBack').onclick = goHome;
+  $('introOv').hidden = false;
 }
 function goHome() {
   if (started) writeSave(); hideOverlays(); started = false; paused = false; document.body.classList.remove('playing');
@@ -2057,7 +2180,7 @@ function openMap() {
 $('mapName').onclick = () => openName(openMap);
 let introId = null;
 function openIntro(id) {
-  const L = G.LEVEL_BY_ID[id]; introId = id; hideOverlays();
+  const L = G.getLevel(id); introId = id; hideOverlays(); $('inBack').onclick = openMap;
   const tmp = G.createGame(startSave(id)), mins = Math.round((L.time || C.levelTime) / 60), K = L.lostMax | 0;
   const nx = nextLevel(L), replay = (prog.stars[id] || 0) >= 1;
   $('inTitle').textContent = `Level ${levelLabel(L)} · ${L.name}`;
@@ -2068,12 +2191,14 @@ function openIntro(id) {
   $('inThr').textContent = `Hedefleri bitir: ★ · ${fmt(L.stars[0])} puan: ★★ · ${fmt(L.stars[1])} puan: ★★★` + (prog.best[id] ? ` · En iyin: ${fmt(prog.best[id])}` : '');
   $('introOv').hidden = false;
 }
-$('inGo').onclick = () => beginLevel(introId);
+$('inGo').onclick = () => { if (G.getLevel(introId).daily) { if (introId !== G.dailyId()) { openDailyIntro(); return; } } beginLevel(introId); };
 $('inBack').onclick = openMap;
-function beginLevel(id) { resetWorld(startSave(id)); hideOverlays(); paused = false; resetArm = false; keys.clear(); start(); }
+function beginLevel(id) { resetWorld(G.getLevel(id).daily ? G.levelSave(id) : startSave(id)); hideOverlays(); paused = false; resetArm = false; keys.clear(); start(); }
 function showEnd() {
   const lv = S.lv; if (!lv || !lv.result) return;
-  const L = G.LEVEL_BY_ID[lv.id], win = lv.result === 'win';
+  const L = G.getLevel(lv.id), win = lv.result === 'win';
+  for (const id of ['endShare', 'endHome']) $(id).hidden = !L.daily; $('endMap').hidden = !!L.daily;
+  if (L.daily) { showDailyEnd(L, lv); return; }
   hideOverlays(); paused = true; started = false; document.body.classList.remove('playing');
   $('endTitle').textContent = win ? `Level ${levelLabel(L)} tamam!` : lv.why === 'lost' ? 'Çok müşteri kaçtı' : 'Süre doldu';
   const lost = S.lost - lv.lost0, used = (L.time || C.levelTime) - lv.t;
@@ -2088,14 +2213,93 @@ function showEnd() {
   sp.forEach((e, i) => setTimeout(() => { e.className = 'on' + (i < lv.stars ? ' lit' : ''); if (i < lv.stars) sfx.coin(); }, 350 + i * 380));
   const nextL = nextLevel(L) && levelOpen(nextLevel(L)) ? nextLevel(L) : null;
   $('endNext').hidden = !win || !nextL; $('endNext').onclick = () => nextL && openIntro(nextL.id);
-  $('endRetry').onclick = () => openIntro(L.id);
+  $('endRetry').textContent = 'Tekrar oyna'; $('endRetry').onclick = () => openIntro(L.id);
   $('endOv').hidden = false;
   refreshStart();
 }
 $('endMap').onclick = openMap;
+$('endHome').onclick = goHome;
+function dailyResult(L, lv) {
+  return { id: L.id, icon: L.event.icon, name: L.event.name, score: lv.score, stars: lv.stars, sold: Object.assign({}, lv.sold), lost: Math.max(0, S.lost - lv.lost0), fast: lv.fast,
+    combo: lv.maxCombo, earned: Math.round(lv.earned), tips: Math.round(lv.tips), early: lv.why === 'lost', used: Math.round(L.time - lv.t), shop: shopName || 'Samuel Burger' };
+}
+let lastDaily = null, shareBlob = null;
+const GAME_URL = 'https://sametcalis.github.io/samuel-burger-tycoon/';
+const starTxt = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+function shareText(r) {
+  return `🍔 Samuel Burger Tycoon · Günün meydan okuması (${trDate(r.id)})\n${r.icon} ${r.name}\n🏪 ${r.shop}\n`
+    + `⭐ ${fmt(r.score)} puan ${starTxt(r.stars)}\n`
+    + `🍔 ${r.sold.burger} hamburger · 🍟 ${r.sold.fries} patates · 🥤 ${r.sold.cola} kola\n`
+    + `😠 Kaçan müşteri: ${r.lost}${r.early ? ' (restoran erken kapandı)' : ''}\n⚡ Hızlı servis: ${r.fast} · 🔥 En yüksek kombo: x${r.combo}\n💰 Kazanç: ${fmt(r.earned)} ₺\n`
+    + `Bugünkü skorumu geçebilir misin? 👉 ${GAME_URL}`;
+}
+// Skor kartı görseli (1080×1350)
+function cardBlob(r) {
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const F = (w, px) => `${w} ${px}px ${FONT}`, EF = px => `${px}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#fff3d6'); bg.addColorStop(1, '#ffe2b0'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#e2463b'; g.fillRect(0, 0, W, 230);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+  let fs = 84; g.font = F(800, fs); const shop = r.shop.toLocaleUpperCase('tr-TR'); while (g.measureText(shop).width > W - 120 && fs > 40) { fs -= 4; g.font = F(800, fs); }
+  g.fillText(shop, W / 2, 100); g.font = F(700, 36); g.globalAlpha = .9; g.fillText('Samuel Burger Tycoon · Günün meydan okuması', W / 2, 180); g.globalAlpha = 1;
+  g.fillStyle = '#a0603a'; g.font = F(800, 34); g.fillText(trDate(r.id).toLocaleUpperCase('tr-TR'), W / 2, 290);
+  g.font = EF(120); g.fillText(r.icon, W / 2, 410);
+  g.fillStyle = '#2d1f14'; g.font = F(800, 64); g.fillText(r.name, W / 2, 530);
+  g.font = F(800, 150); g.fillStyle = '#e2463b'; g.fillText(fmt(r.score), W / 2, 680); g.font = F(800, 42); g.fillStyle = '#8a5a3a'; g.fillText('puan', W / 2, 770);
+  g.font = F(400, 96); for (let i = 0; i < 3; i++) { g.fillStyle = i < r.stars ? '#f2b52e' : '#d8c8a8'; g.fillText('★', W / 2 + (i - 1) * 110, 860); }
+  const items = [['🍔', r.sold.burger, 'hamburger'], ['🍟', r.sold.fries, 'patates'], ['🥤', r.sold.cola, 'kola']];
+  items.forEach(([ic, n, nm], i) => {
+    const x = 90 + i * 310, y = 905, w = 280, h = 180;
+    g.fillStyle = '#fff'; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, 28) : g.rect(x, y, w, h); g.fill();
+    g.fillStyle = '#2d1f14'; g.font = EF(56); g.fillText(ic, x + w / 2, y + 48); g.font = F(800, 62); g.fillText(String(n), x + w / 2, y + 112); g.font = F(700, 30); g.fillStyle = '#8a5a3a'; g.fillText(nm, x + w / 2, y + 156);
+  });
+  g.textAlign = 'left'; g.font = F(700, 38); g.fillStyle = '#2d1f14';
+  const rows = [[`😠 Kaçan müşteri: ${r.lost}${r.early ? ' (erken kapandı)' : ''}`], [`⚡ Hızlı servis: ${r.fast}   🔥 Kombo: x${r.combo}`], [`💰 Kazanç: ${fmt(r.earned)} ₺`]];
+  rows.forEach(([t], i) => g.fillText(t, 100, 1135 + i * 50));
+  g.textAlign = 'center'; g.fillStyle = '#e2463b'; g.fillRect(0, H - 70, W, 70); g.fillStyle = '#fff'; g.font = F(800, 32);
+  g.fillText('Sen de oyna: ' + GAME_URL.replace('https://', '').replace(/\/$/, ''), W / 2, H - 35);
+  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/png'));
+}
+async function shareDaily(r) {
+  const text = shareText(r), note = $('shareNote');
+  let blob = shareBlob; if (!blob) try { blob = await cardBlob(r); } catch (e) {}
+  const file = blob ? new File([blob], 'samuel-burger-skor.png', { type: 'image/png' }) : null;
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], text, title: 'Samuel Burger Tycoon' }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  // Paylaşma menüsü yoksa (çoğu bilgisayar): görseli indir, WhatsApp'ı yazıyla aç
+  if (blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'samuel-burger-skor.png'; document.body.appendChild(a); a.click(); a.remove(); }
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+  note.textContent = 'Skor kartı indirildi. WhatsApp açılınca görseli mesaja ekleyebilirsin.'; note.hidden = false;
+}
+function showDailyEnd(L, lv) {
+  hideOverlays(); paused = true; started = false; document.body.classList.remove('playing');
+  const r = lastDaily = dailyResult(L, lv), db = dailyBest();
+  $('endTitle').textContent = r.early ? `${L.event.icon} Restoran erken kapandı` : `${L.event.icon} Gün bitti!`;
+  $('endScore').textContent = `${fmt(r.score)} puan`;
+  $('endThr').innerHTML = (r.early ? `${L.lostMax + 1}. müşteri kaçınca restoran kapandı; o ana kadarki puanın sayıldı.<br>` : '')
+    + `★★ ${fmt(L.stars[0])} · ★★★ ${fmt(L.stars[1])}` + (db && db.best === r.score && db.tries > 1 ? ' · Bugünün rekoru!' : db ? ` · Bugünkü en iyin ${fmt(db.best)}` : '');
+  const row = (a, b) => `<li><span>${a}</span><b>${b}</b></li>`;
+  $('endStats').innerHTML = `<div class="endItems"><span>🍔 ${r.sold.burger}</span><span>🍟 ${r.sold.fries}</span><span>🥤 ${r.sold.cola}</span></div>`
+    + row('Kazanç (bahşiş dahil)', fmt(r.earned) + ' ₺') + row('Hızlı servis', r.fast) + row('En yüksek kombo', 'x' + r.combo) + row('Kaçan müşteri', `${r.lost} / ${L.lostMax}`) + row('Süre', mmss(r.used));
+  const sp = $('endStars').querySelectorAll('span'); sp.forEach(e => e.className = '');
+  sp.forEach((e, i) => setTimeout(() => { e.className = 'on' + (i < r.stars ? ' lit' : ''); if (i < r.stars) sfx.coin(); }, 350 + i * 380));
+  $('endNext').hidden = true; $('endRetry').textContent = 'Tekrar dene';
+  $('endRetry').onclick = () => { if (G.dailyId() !== L.id) { refreshStart(); openDailyIntro(); return; } openDailyIntro(); };
+  $('shareNote').hidden = true; shareBlob = null;
+  cardBlob(r).then(b => { shareBlob = b; }).catch(() => {});
+  $('endShare').onclick = () => shareDaily(r);
+  $('endOv').hidden = false; refreshStart();
+}
 function onLevelEnd(ev) {
-  const L = G.LEVEL_BY_ID[S.lv.id];
-  if (ev.ok) {
+  const L = G.getLevel(S.lv.id);
+  if (L.daily) {
+    const b = dailyBest() || { id: L.id, best: 0, stars: 0, tries: 0 };
+    b.tries++; if (ev.score >= b.best) { b.best = ev.score; b.stars = ev.stars; b.result = dailyResult(L, S.lv); }
+    try { localStorage.setItem(DAILY_BEST_KEY, JSON.stringify(b)); } catch (e) {}
+    burst(S.player.x, S.player.z); sfx.unlock && sfx.unlock();
+  } else if (ev.ok) {
     prog.stars[L.id] = Math.max(prog.stars[L.id] || 0, ev.stars);
     prog.best[L.id] = Math.max(prog.best[L.id] || 0, ev.score);
     // Restoran sonraki levele geçer (sonraki level zaten geçildiyse onun başlangıcı değişmez)
@@ -2114,6 +2318,7 @@ $('goalsHead').onclick = toggleGoals;
 $('goalsHead').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleGoals(); } });
 applyGoalsMin();
 // Hedefteki ürün henüz satılamıyorsa (fritöz/kola dolabı yoksa) ne alınması gerektiğini söyle
+const ITEM_KEYS = ['burger', 'fries', 'cola'];
 const ITEM_TR = { burger: 'hamburger', fries: 'patates', cola: 'kola' };
 function needList(s, L) {
   const out = [];
@@ -2127,7 +2332,7 @@ function needHint(s, L) {
 }
 const mmss = sec => { sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
 function newGame() { if (TEST_MODE) { restartTest(); return; } clearSave(); location.hash = ''; resetWorld(); }
-$('pRetry').onclick = () => { if (S.lv) { togglePause(false); openIntro(S.lv.id); } };
+$('pRetry').onclick = () => { if (S.lv) { togglePause(false); if (G.getLevel(S.lv.id).daily) openDailyIntro(); else openIntro(S.lv.id); } };
 $('pMap').onclick = () => { writeSave(); openMap(); };
 $('pName').onclick = () => openName();
 $('pHome').onclick = goHome;
@@ -2137,6 +2342,7 @@ function togglePause(force) {
   if (!$('teamOv').hidden) { openTeam(false); return; }
   paused = force !== undefined ? force : !paused; $('pauseOv').hidden = !paused; resetArm = false; $('resetBtn').textContent = TEST_MODE ? 'Testi baştan başlat' : 'Yeni oyun';
   const lvMode = !!S.lv && !TEST_MODE; $('pRetry').hidden = $('pMap').hidden = !lvMode; $('resetBtn').hidden = lvMode;
+  if (lvMode && G.getLevel(S.lv.id).daily) { $('pMap').hidden = true; $('pRetry').textContent = 'Baştan başlat'; } else $('pRetry').textContent = 'Leveli baştan başlat';
   $('pName').hidden = $('pHome').hidden = TEST_MODE;
   keys.clear(); joy.on = false; joyEl.style.display = 'none';
 }
@@ -2397,13 +2603,18 @@ function frame(now) {
   const lv = S.lv, lvOn = !!lv && !TEST_MODE;
   $('goals').hidden = !lvOn; $('task').hidden = lvOn;
   if (lvOn) {
-    const L = G.LEVEL_BY_ID[lv.id];
-    $('lvName').textContent = goalsMin ? `Level ${levelLabel(L)}` : `Level ${levelLabel(L)} · ${L.name}`; $('lvHard').hidden = true;
+    const L = G.getLevel(lv.id);
+    $('lvName').textContent = L.daily ? (goalsMin ? `${L.event.icon} ${L.name}` : `${L.event.icon} Günün olayı · ${L.name}`) : goalsMin ? `Level ${levelLabel(L)}` : `Level ${levelLabel(L)} · ${L.name}`; $('lvHard').hidden = true;
     const te = $('lvTime'); te.textContent = mmss(lv.t); te.classList.toggle('low', lv.t <= 30 && !lv.result);
     const infos = L.goals.map(g => G.goalInfo(S, g));
     const lostN = G.lostIn(S), K = L.lostMax | 0;
-    const gk = infos.map(i => i.text + i.cur + i.done).join('|') + '|' + lostN;
-    if (gk !== lastGoalKey) {
+    const gk = infos.map(i => i.text + i.cur + i.done).join('|') + '|' + lostN + (L.daily ? '|' + ITEM_KEYS.map(k => lv.sold[k]).join(',') + '|' + G.levelScore(S) : '');
+    if (L.daily && gk !== lastGoalKey) {
+      lastGoalKey = gk;
+      $('goalSum').textContent = `${fmt(G.levelScore(S))} puan · kaçan ${lostN}/${K}`; $('goalSum').classList.toggle('warn', lostN >= K);
+      $('goalList').innerHTML = `<li class="ok"><span>Satış</span><b>🍔 ${lv.sold.burger} · 🍟 ${lv.sold.fries} · 🥤 ${lv.sold.cola}</b></li>`
+        + `<li class="lostRow${lostN >= K ? ' warn' : ''}"><span>Kaçan müşteri (sınır)</span><b>${lostN} / ${K}</b></li>`;
+    } else if (gk !== lastGoalKey) {
       if (lastGoalKey && infos.some((i, k) => i.done && !(lastInfos[k] || {}).done)) { sfx.unlock && sfx.unlock(); floatText('Hedef tamam!', S.player.x, S.player.z, false, 'tip'); }
       lastGoalKey = gk; lastInfos = infos;
       $('goalSum').textContent = `✓ ${infos.filter(i => i.done).length}/${infos.length} · kaçan ${lostN}/${K}`;
@@ -2414,8 +2625,8 @@ function frame(now) {
     const sc = G.levelScore(S), max = Math.max(L.stars[1] * 1.15, sc), bar = $('scoreBar');
     if (bar.dataset.id !== L.id) { bar.dataset.id = L.id; bar.innerHTML = `<i></i><s data-s="★★" style="left:${(L.stars[0] / max * 100).toFixed(1)}%"></s><s data-s="★★★" style="left:${(L.stars[1] / max * 100).toFixed(1)}%"></s>`; bar.dataset.max = max; }
     bar.querySelector('i').style.width = Math.min(100, sc / +bar.dataset.max * 100).toFixed(1) + '%';
-    $('scoreTxt').textContent = `Şimdi bitirsen ${fmt(sc)} puan`;
-    $('hint').textContent = needHint(S, L) || (task && task.key !== 'done' ? 'İpucu: ' + task.text : '');
+    $('scoreTxt').textContent = L.daily ? `Puan: ${fmt(sc)}` : `Şimdi bitirsen ${fmt(sc)} puan`;
+    $('hint').textContent = L.daily && G.waveOn(S) ? '🌊 Otobüs geldi! Kalabalık bastırıyor.' : needHint(S, L) || (task && task.key !== 'done' ? 'İpucu: ' + task.text : '');
   }
   // Kasada biriken para ve kombo
   const pc = $('pileChip'); pc.hidden = !G.done(S, 'grill_01');
