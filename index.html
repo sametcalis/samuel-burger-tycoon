@@ -286,7 +286,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
       <li>Elindekileri kasanın yanındaki BIRAK tezgâhına koyabilirsin; boş elle gelince geri alırsın. Çalışanlar da oradan alır.</li>
       <li>Ekip düğmesinden çalışanları kasa ile masalar arasında kaydırabilir ya da tazminat ödeyip kovabilirsin.</li>
       <li>Level modunda tek restoranın var ve levelden levele büyür. Her levelde 5 dakikada belli bir para kazan ve sipariş teslim et; kaçan müşteri sınırını aşma. Geçince en az 1 yıldız alırsın.</li>
-      <li>Puan = kazandığın para + hızlı servisler + kalan süre − kaçan müşteriler. Çubuktaki ★ çizgilerini geç, 2 ya da 3 yıldız al.</li>
+      <li>Kazandığın para, hızlı servisler ve kalan süre puanını artırır; kaçan müşteriler düşürür. Çubuktaki ★ çizgilerini geç, 2 ya da 3 yıldız al.</li>
       <li>Art arda hızlı servis kombo yapar; kombo büyüdükçe bahşiş artar. Kasada biriken parayı sol üstte görürsün.</li>
       <li>Ne yapacağını bilmiyorsan hedeflerin altındaki ipucuna ve yerdeki oka bak.</li>
       <li>Klasik modda süre ve hedef yok: restoranını istediğin kadar büyütürsün. Mod değiştirmek için duraklatmadaki "Ana menü"ye dokun; iki modun kaydı ayrı tutulur.</li>
@@ -1281,16 +1281,16 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
   // Her levelde: bu levelde kazanılacak para (earn), teslim edilecek sipariş (sales) ve kaçabilecek en fazla müşteri (lostMax).
   // Süre 5 dakika; hedefler bitince level kazanılır, süre biterse ya da kaçan müşteri sınırı aşılırsa kaybedilir.
   const LEVELS = [
-    { id: 'C1', name: 'Açılış günü',     goals: [{ t: 'earn', n: 600 },   { t: 'sell', item: 'burger', n: 10 }], lostMax: 8, stars: [1100, 1300] },
-    { id: 'C2', name: 'İlk müdavimler',  goals: [{ t: 'earn', n: 1800 },  { t: 'sell', item: 'burger', n: 25 }], lostMax: 8, stars: [2700, 3200] },
-    { id: 'C3', name: 'Patates zamanı',  goals: [{ t: 'earn', n: 2600 },  { t: 'sell', item: 'burger', n: 35 }, { t: 'sell', item: 'fries', n: 10 }], lostMax: 7, stars: [3600, 4250] },
-    { id: 'C4', name: 'Ekip kuruyoruz', goals: [{ t: 'earn', n: 3000 },  { t: 'sell', item: 'burger', n: 45 }, { t: 'sell', item: 'fries', n: 20 }], lostMax: 6, stars: [3350, 3950] },
-    { id: 'C5', name: 'Soğuk kola',     goals: [{ t: 'earn', n: 3600 },  { t: 'sell', item: 'burger', n: 55 }, { t: 'sell', item: 'fries', n: 25 }, { t: 'sell', item: 'cola', n: 10 }], lostMax: 5, stars: [4250, 5000] },
-    { id: 'C6', name: 'Öğle telaşı',  goals: [{ t: 'earn', n: 4000 },  { t: 'sell', item: 'burger', n: 60 }, { t: 'sell', item: 'fries', n: 30 }, { t: 'sell', item: 'cola', n: 15 }], lostMax: 5, stars: [5550, 6500] },
-    { id: 'C7', name: 'Masalar doluyor',      goals: [{ t: 'earn', n: 5000 },  { t: 'sell', item: 'burger', n: 70 }, { t: 'sell', item: 'fries', n: 35 }, { t: 'sell', item: 'cola', n: 25 }], lostMax: 4, stars: [6300, 7450] },
-    { id: 'C8', name: 'Büyük salon',     goals: [{ t: 'earn', n: 6000 },  { t: 'sell', item: 'burger', n: 80 }, { t: 'sell', item: 'fries', n: 45 }, { t: 'sell', item: 'cola', n: 30 }], lostMax: 3, stars: [6700, 7850] },
-    { id: 'C9', name: 'Hız ustaları',    goals: [{ t: 'earn', n: 7000 },  { t: 'sell', item: 'burger', n: 90 }, { t: 'sell', item: 'fries', n: 50 }, { t: 'sell', item: 'cola', n: 35 }], lostMax: 3, stars: [7500, 8800] },
-    { id: 'C10', name: 'Efsane gün',     goals: [{ t: 'earn', n: 8000 },  { t: 'sell', item: 'burger', n: 100 }, { t: 'sell', item: 'fries', n: 60 }, { t: 'sell', item: 'cola', n: 45 }], lostMax: 2, stars: [8900, 10450] }
+    { id: 'C1', name: 'Açılış günü',     goals: [{ t: 'earn', n: 600 },   { t: 'sell', item: 'burger', n: 10 }], lostMax: 8, stars: [1250, 1450] },
+    { id: 'C2', name: 'İlk müdavimler',  goals: [{ t: 'earn', n: 1800 },  { t: 'sell', item: 'burger', n: 25 }], lostMax: 8, stars: [3100, 3650] },
+    { id: 'C3', name: 'Patates zamanı',  goals: [{ t: 'earn', n: 2600 },  { t: 'sell', item: 'burger', n: 35 }, { t: 'sell', item: 'fries', n: 10 }], lostMax: 7, stars: [4250, 5000] },
+    { id: 'C4', name: 'Ekip kuruyoruz', goals: [{ t: 'earn', n: 3000 },  { t: 'sell', item: 'burger', n: 45 }, { t: 'sell', item: 'fries', n: 20 }], lostMax: 6, stars: [5400, 6350] },
+    { id: 'C5', name: 'Soğuk kola',     goals: [{ t: 'earn', n: 3600 },  { t: 'sell', item: 'burger', n: 55 }, { t: 'sell', item: 'fries', n: 25 }, { t: 'sell', item: 'cola', n: 10 }], lostMax: 5, stars: [6900, 8100] },
+    { id: 'C6', name: 'Öğle telaşı',  goals: [{ t: 'earn', n: 4000 },  { t: 'sell', item: 'burger', n: 60 }, { t: 'sell', item: 'fries', n: 30 }, { t: 'sell', item: 'cola', n: 15 }], lostMax: 5, stars: [8550, 10050] },
+    { id: 'C7', name: 'Masalar doluyor',      goals: [{ t: 'earn', n: 5000 },  { t: 'sell', item: 'burger', n: 70 }, { t: 'sell', item: 'fries', n: 35 }, { t: 'sell', item: 'cola', n: 25 }], lostMax: 4, stars: [9800, 11550] },
+    { id: 'C8', name: 'Büyük salon',     goals: [{ t: 'earn', n: 6000 },  { t: 'sell', item: 'burger', n: 80 }, { t: 'sell', item: 'fries', n: 45 }, { t: 'sell', item: 'cola', n: 30 }], lostMax: 3, stars: [10600, 12500] },
+    { id: 'C9', name: 'Hız ustaları',    goals: [{ t: 'earn', n: 7000 },  { t: 'sell', item: 'burger', n: 90 }, { t: 'sell', item: 'fries', n: 50 }, { t: 'sell', item: 'cola', n: 35 }], lostMax: 3, stars: [12000, 14100] },
+    { id: 'C10', name: 'Efsane gün',     goals: [{ t: 'earn', n: 8000 },  { t: 'sell', item: 'burger', n: 100 }, { t: 'sell', item: 'fries', n: 60 }, { t: 'sell', item: 'cola', n: 45 }], lostMax: 2, stars: [13750, 16200] }
   ];
   const LEVEL_BY_ID = Object.fromEntries(LEVELS.map(l => [l.id, l]));
 
@@ -1324,7 +1324,7 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
   ];
   const DAILY_TIME = 180;
   // Senaryo zorluğu: yıldız eşikleri (bot ile ayarlandı) ve kaçan müşteri sınırı (aşılırsa restoran erken kapanır)
-  const DAILY_TUNE = { family: [4050, 5100], fries: [2900, 3600], rain: [2100, 2650], waves: [3300, 4100], rush: [2650, 3350], match: [3850, 4850], nostaff: [2100, 2650], impatient: [3800, 4750] };
+  const DAILY_TUNE = { family: [7650, 9600], fries: [4500, 5650], rain: [2700, 3400], waves: [4950, 6200], rush: [3350, 4200], match: [7500, 9400], nostaff: [2700, 3350], impatient: [5450, 6800] };
   const DAILY_LOST = { match: 8, rain: 8, impatient: 10, rush: 8, fries: 8, nostaff: 10, waves: 8, family: 10 };
   const pad2 = n => String(n).padStart(2, '0');
   const dailyId = (d = new Date()) => 'D' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate());
@@ -1400,10 +1400,12 @@ button:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
     return sv;
   }
   const lostIn = s => s.lv ? Math.max(0, s.lost - s.lv.lost0) : 0;
+  const ITEM_PTS = { burger: 10, fries: 20, cola: 30 };
   function levelScore(s) {
     const lv = s.lv; if (!lv) return 0;
     const lost = Math.max(0, s.lost - lv.lost0), L = getLevel(lv.id), tb = L && L.daily ? 0 : Math.max(0, lv.t) * CONFIG.scoreTime;
-    return Math.max(0, Math.round(lv.earned + lv.fast * CONFIG.scoreFast + tb - lost * CONFIG.scoreLost));
+    const items = ITEMS.reduce((a, k) => a + ((lv.sold && lv.sold[k]) || 0) * ITEM_PTS[k], 0);
+    return Math.max(0, Math.round(lv.earned + lv.fast * CONFIG.scoreFast + items + tb - lost * CONFIG.scoreLost));
   }
   function starsFor(L, score) { return 1 + (score >= L.stars[0] ? 1 : 0) + (score >= L.stars[1] ? 1 : 0); }
   function tickLevel(s, dt) {
@@ -2110,7 +2112,7 @@ function openDailyIntro() {
   $('inTitle').innerHTML = `<div class="dailyDate">Günün meydan okuması · ${trDate(L.id)}</div><div class="dailyHead">${E.icon}</div>${E.name}`;
   $('inRule').innerHTML = `<p class="dailyDesc">${E.desc}</p><div class="rule">3 dakikada en yüksek puanı topla. ${L.lostMax + 1}. müşteri kaçarsa restoran erken kapanır.</div>`;
   $('inGoals').innerHTML = `<li><span>Restoranın: ${PRESET_TR[E.preset]}</span></li><li><span>Başlangıç parası</span><b>${fmt(tmp.wallet)} ₺</b></li><li><span>Süre</span><b>3 dakika</b></li>`
-    + `<li><span>Puan: kazanç + hızlı servis × 10 − kaçan müşteri × 50</span></li>`;
+    + `<li><span>Kazanç ve hızlı servis puanını artırır, kaçan müşteri düşürür.</span></li>`;
   $('inThr').textContent = `★★ ${fmt(L.stars[0])} · ★★★ ${fmt(L.stars[1])} puan` + (db ? ` · Bugünkü en iyin: ${fmt(db.best)} (${db.tries} deneme)` : '') + ' · Herkes bugün aynı senaryoyu oynuyor.';
   $('inBack').onclick = goHome;
   $('introOv').hidden = false;
